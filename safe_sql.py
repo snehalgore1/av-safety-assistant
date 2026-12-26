@@ -26,8 +26,8 @@ RECALL_LINK = "A recall covering the same model or company does not mean it caus
 DMV_LIMITS = ("DMV data covers California testing only, report years 2020 to 2024. "
               "The DMV says these reports are not meant for comparing companies.")
 
-# Postgres's own tables, plus quoting styles that could hide a name from the checks below.
-OFF_LIMITS = re.compile(r"\bpg_\w+|\binformation_schema\b|\$\w*\$|\bU&", re.I)
+# Postgres's own tables and the search tables (search.py labels those), plus quoting styles that could hide a name from the checks below.
+OFF_LIMITS = re.compile(r"\bpg_\w+|\b(?:information_schema|documents|word_counts|embeddings)\b|\$\w*\$|\bU&", re.I)
 COUNTING = re.compile(r"\b(count|sum|rank|dense_rank|row_number)\s*\(", re.I)
 WHO = re.compile(r"\b(make|model|company|nhtsa_make|nhtsa_model)\b", re.I)
 
@@ -77,7 +77,7 @@ def run(sql):
     sql = sql.strip().rstrip(";").strip()
     names = without_text(sql)
     if OFF_LIMITS.search(names):
-        raise QueryRefused("Only this project's tables can be read, not Postgres system tables or functions.")
+        raise QueryRefused("Only the report tables can be read, not search or Postgres system tables.")
     tables = tables_used(names)
     if not tables:
         raise QueryRefused(f"The query must read at least one of: {', '.join(SOURCES)}.")

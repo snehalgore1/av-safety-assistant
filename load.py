@@ -8,6 +8,7 @@ from psycopg.conninfo import conninfo_to_dict
 
 ROOT = Path(__file__).parent
 TABLES = ("crashes", "disengagements", "mileage", "complaints", "recalls", "recall_vehicles")
+SEARCH_TABLES = ("documents", "word_counts", "embeddings")
 
 
 def load_table(cursor, table):
@@ -33,7 +34,7 @@ def create_reader(cursor, name, password):
     cursor.execute(sql.SQL("REVOKE TEMPORARY ON DATABASE {} FROM PUBLIC").format(database))
     cursor.execute("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
     cursor.execute(sql.SQL("GRANT USAGE ON SCHEMA public TO {}").format(user))
-    cursor.execute(sql.SQL("GRANT SELECT ON {} TO {}").format(sql.SQL(", ").join(map(sql.Identifier, TABLES)), user))
+    cursor.execute(sql.SQL("GRANT SELECT ON {} TO {}").format(sql.SQL(", ").join(map(sql.Identifier, TABLES + SEARCH_TABLES)), user))
 
 
 def main():
@@ -42,6 +43,9 @@ def main():
         cursor.execute((ROOT / "schema.sql").read_text())
         for table in TABLES:
             print(f"{load_table(cursor, table):>7,}  {table}")
+        cursor.execute((ROOT / "documents.sql").read_text())
+        found = cursor.execute("SELECT count(*) FROM documents").fetchone()[0]
+        print(f"{found:>7,}  documents for search")
         create_reader(cursor, reader["user"], reader["password"])
     with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as connection:
         connection.execute("ANALYZE")

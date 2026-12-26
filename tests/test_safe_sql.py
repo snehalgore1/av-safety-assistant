@@ -36,6 +36,7 @@ def test_every_clean_row_is_in_the_database(table):
     "SELECT nothing FROM crashes",
     "SELECT 'crashes', usename FROM pg_stat_activity",
     "SELECT 'crashes', table_name FROM information_schema.tables",
+    "SELECT body FROM documents, crashes",
     "SELECT $$crashes$$",
     "SELECT 'crashes'",
     "SELECT lo_from_bytea(0, 'x') FROM crashes",

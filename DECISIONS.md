@@ -123,3 +123,47 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 ### 20. Remove private details from complaints
 - VINs, owners' cities and dealer contacts are not stored. 59 phone numbers, emails or VINs inside the text were masked, mostly dealership phone numbers.
 - **Weak spot:** Dealer street addresses written into the text remain. They are already public in NHTSA's file.
+
+## Stage 3: search
+
+### 21. Free tiers only, and no tricks to stretch them
+- **Rule:** Billing stays off for every model service.
+- **Problem:** Gemini Embedding's free limit is not published. A forum post gives 1,000 a day for the older model, which would mean about 17 days for our text.
+- **Options:** Several API keys, embedding only part of the text, or another free provider.
+- **Choice:** EmbeddingGemma 2 on Cloudflare. All 16,511 different texts took about 4 minutes of running time, at 768 numbers per text. Google's terms forbid getting around limits, so using several projects or accounts was out.
+- **Weak spot:** It is a small model and has not been compared with Gemini on this data. The provider and model names are in `.env`, but a new provider still needs its request format added in `embeddings.py`.
+
+### 22. One report, one vector
+- **Alternative:** Split long reports into chunks.
+- **Why not:** The longest text is 3,568 characters and the model accepts 8,192 tokens, so everything fits. A search result is then always a whole report with one ID to cite.
+- **Title:** Each text starts with facts such as company, city and month, because narratives often leave them out.
+- **Disengagements:** 53,086 rows contain only 1,628 different company and description pairs. Those are stored once with a count, so one repeated sentence cannot fill the results.
+
+### 23. Weight rare words in keyword search
+- **Problem:** Postgres's built-in ranking treats every word alike. "Vehicle" is in 10,860 documents and "Barbara" is in 12, but both counted the same.
+- **Choice:** Add up the rarity of each matching word (inverse document frequency), using a small table of word counts.
+- **Result:** On 13 questions, the right report came first 8 times instead of once. A typical search went from about 120 ms to 65 ms.
+- **Weak spot:** It ignores how often a word repeats and how long a report is. Full BM25 handles both but needs another extension.
+
+### 24. Merge by place, not by score
+- **Problem:** Keyword scores and vector distances are on different scales.
+- **Choice:** Reciprocal rank fusion. Each method gives a report 1/(60 + its place), and the two are added. 60 is the usual constant, and I did not tune it.
+- **Weak spot:** A report that only one method finds drops in the merged list. See the next entry.
+
+### 25. Report the check even though hybrid did not win
+
+| 13 reworded questions | Right report first | In the top 8 |
+|---|---|---|
+| Hybrid | 7 | 9 |
+| Vector | 4 | 6 |
+| Keyword | 8 | 11 |
+
+- **Why not switch to keyword now:** I wrote the questions while looking at the reports, so they share words with them. That favors keyword search. 13 questions are also too few. Stage 5 decides with 60 questions and a held-out set.
+- **Also strict:** Only one report counts as right, even when another report describes a nearly identical event.
+- **Repeat it:** `uv run --env-file .env python quick_check.py`
+
+### 26. No vector index yet
+- Comparing against every vector takes about 0.1 seconds and is exact. An index such as HNSW is approximate and takes more space. Add one past about 100,000 texts.
+
+### 27. Save every vector
+- Document vectors live in a table that reloading does not delete. Question vectors are small files in `data/cache`, named by a hash so the question text is not stored. Automated tests can use them without calling any service.

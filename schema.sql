@@ -1,4 +1,5 @@
 -- Rebuilt from data/clean by load.py. The comments are read by people now and by the AI agent in stage 4.
+CREATE EXTENSION IF NOT EXISTS vector;
 DROP TABLE IF EXISTS recall_vehicles, recalls, complaints, mileage, disengagements, crashes;
 
 CREATE TABLE crashes (
@@ -120,3 +121,31 @@ CREATE TABLE recall_vehicles (
     PRIMARY KEY (recall_id, make, model, model_year)
 );
 COMMENT ON TABLE recall_vehicles IS 'Which vehicles in the crash data each recall covers. A recall for a model does not mean every such car was affected.';
+
+-- ---------- text search ----------
+-- One row per report that has text. load.py fills it from the tables above.
+DROP TABLE IF EXISTS documents, word_counts;
+CREATE TABLE documents (
+    doc_id text PRIMARY KEY,
+    source text NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    report_count int NOT NULL,
+    text_hash text NOT NULL GENERATED ALWAYS AS (md5(title || E'\n' || body)) STORED,
+    words tsvector NOT NULL GENERATED ALWAYS AS (to_tsvector('english', title || ' ' || body)) STORED
+);
+CREATE INDEX ON documents USING gin (words);
+COMMENT ON TABLE documents IS 'Report text for search. doc_id is the ID to cite. For disengagements, identical descriptions from one company share a row: doc_id is the first and report_count says how many.';
+
+-- How many documents contain each word, so keyword search can give rare words more weight.
+CREATE TABLE word_counts (word text PRIMARY KEY, reports int NOT NULL);
+
+-- Kept when the other tables are rebuilt, so unchanged text is never embedded twice.
+CREATE TABLE IF NOT EXISTS embeddings (
+    model text NOT NULL,
+    text_hash text NOT NULL,
+    embedding vector(768) NOT NULL,
+    PRIMARY KEY (model, text_hash)
+);
+-- Vectors are just over Postgres's 2 KB limit for keeping values in the row. PLAIN keeps them there, so scans stay fast.
+ALTER TABLE embeddings ALTER COLUMN embedding SET STORAGE PLAIN;
