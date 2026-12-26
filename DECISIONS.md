@@ -225,6 +225,9 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 ### 39. The held-out set runs once
 - The code refuses a second full run. Problems it showed are listed in EVALS.md and not fixed, because fixing them would turn it into a practice set.
 
+- **Result:** 20 of 26 right (77%), against 44 of 54 (81%) in development and 9 of 26 (35%) for plain search. A small drop is normal for unseen questions, and 26 is too few to say more.
+- **Why not correct the judge's mistakes:** I found some afterwards, but only checked rejections. Changing those alone would raise the score unfairly, so they are listed instead.
+
 ### 40. CI uses saved replies
 - **Choice:** 14 questions with saved replies and 360 saved vectors (1.3 MB). No key and no cost. The questions are the first of each type, not chosen by result.
 - **Why only 360 vectors:** Search only looks at the nearest 50, so leaving out the rest changes no result.

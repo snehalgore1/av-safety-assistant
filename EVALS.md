@@ -1,6 +1,8 @@
 # Evaluation results
 
-Every number comes from a real run. **"Waiting" means the free judge hit its daily limit before scoring that part.** Nothing is estimated.
+Every number comes from a real run. Nothing is estimated.
+
+**Main result:** on questions it had not been tuned on, the agent answered **20 of 26 (77%)** correctly. Plain search answered 9 of 26 (35%).
 
 ## What was tested
 
@@ -18,13 +20,13 @@ Every number comes from a real run. **"Waiting" means the free judge hit its dai
 | Right SQL result | 0/31 | 26/31 (84%) | **28/31 (90%)** | 0/15 | **11/15 (73%)** |
 | Right report found | 27/32 (84%) | 16/32 (50%) | **25/32 (78%)** | 12/14 (86%) | **12/14 (86%)** |
 | Knows when it can't answer | 38/54 (70%) | 41/54 (76%) | **46/54 (85%)** | 20/26 (77%) | **23/26 (88%)** |
-| Final answer correct | 21/54 (39%) | waiting | **44/54 (81%)** | waiting | waiting |
-| Citations back the answer | 14/16 (88%) | waiting | **21/23 (91%)** | waiting | waiting |
+| Final answer correct | 21/54 (39%) | 37/54 (69%) | **44/54 (81%)** | 9/26 (35%) | **20/26 (77%)** |
+| Citations back the answer | 14/16 (88%) | 14/19 (74%) | **21/23 (91%)** | 6/7 (86%) | **8/10 (80%)** |
 
 - Plain search has no tools or SQL, so its first two rows only show what the design leaves out.
-- With the judge's earlier instructions, the final answer score was 36/54 before the fix and 42/54 after. The judge was then shown
-  the total that code had confirmed, because it had been rejecting correct totals. "Before" still has to be scored that way.
-- Held-out answers settled by code alone: the agent has 10 right, 6 wrong and 10 waiting. Plain search has 4 right, 16 wrong and 6 waiting.
+- Every score in this table uses the same final judge. Citations are only judged when the answer passed the code checks and cites a report.
+- **Plain search is better on text-only questions in development:** 12/14 against the agent's 9/14. On held-out text questions both got 5/6.
+- The agent's biggest drop from development to held-out was on number questions: 13/13 to 5/7.
 - All 7 development trick questions were handled correctly before and after the fix.
 
 ## Vector or hybrid search
@@ -52,6 +54,18 @@ The project owner graded 30 development answers without seeing the judge's score
   only held answers that had already passed the code checks, so it had few bad ones.
 - The 4 citation disagreements showed a mistake in the judge's instructions: it expected an example report to state the total. That
   was corrected. Agreement afterwards was 27/30 and 28/30, but this is not a blind test, because the grades had been seen.
+- **The judge still makes mistakes.** After scoring, the assistant that helped build this read the reports behind six of its rejections:
+
+  | Rejected | What the report shows |
+  |---|---|
+  | Held-out agent, text-08 (citation) | Judge wrong. The details are in the report, only missing from our short reference |
+  | Held-out agent, both-08 (citation) | A real error, but not the one the judge gave. "Red light" came from a different report |
+  | Held-out plain search, new-07 (answer) | Judge wrong, for the same reason as text-08 |
+  | Dev after fix, text-15 (citation) | Judge wrong, for the same reason as text-08 |
+  | Dev before fix, both-06 and both-09 (citation) | Judge wrong. It expected one report to prove the total |
+
+  **No score was changed.** Only rejections were checked, so wrong approvals could remain. Two of the five citation failures before the fix were
+  judge mistakes, so the rise from 74% to 91% is partly noise.
 - The confirmed total was added to the judge's view after this check, so the final version has not been compared with a person.
 
 ## Why answers failed, and the fix
@@ -72,7 +86,7 @@ Development failures that code could confirm:
 
 ## What the held-out set showed
 
-6 of 26 were wrong by code. These were not fixed, because then the set would no longer be held out.
+All 6 wrong answers were caught by code; the judge accepted the other 20. These were not fixed, because then the set would no longer be held out.
 
 - **2 listed records instead of counting,** hit the 200-row limit and said "more than 200".
 - **2 refused without looking,** the same problem as above.
