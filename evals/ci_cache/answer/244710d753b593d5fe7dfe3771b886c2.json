@@ -1,0 +1,1 @@
+{"text": "{\n  \"tool\": \"sql\",\n  \"limit\": \"not_listed\",\n  \"reason\": \"\",\n  \"sql\": \"SELECT count(*) AS recall_count, (array_agg(recall_id ORDER BY recall_id))[1:3] AS example_ids FROM recalls WHERE company ILIKE '%Zoox%' AND recall_type = 'Self-driving software'\",\n  \"search\": \"\",\n  \"sources\": []\n}", "tokens_in": 2995, "tokens_out": 97}

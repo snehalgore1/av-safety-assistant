@@ -204,3 +204,28 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 
 ### 35. Cost shown two ways
 - The real cost is $0 on the free tier. The page also shows the paid list price, about $0.002 a question, because "free" says nothing about what it would cost at scale.
+
+## Stage 5: evals
+
+### 36. Score each part separately
+- **Choice:** Tool, SQL, search, answer, citations and "I don't know" each get a score. Code checks everything it can. A model judges only the wording and whether a report backs a claim.
+- **Why:** One overall score says something is wrong, but not where. Search was fine while the agent scored badly, so the fault had to be in the planner.
+- **Weak spot:** Text questions accept one named report, so a similar correct one counts as wrong.
+
+### 37. Compare the judge with a person, and report chance
+- **Choice:** 30 answers graded by hand without seeing the judge's scores. Both raw agreement and kappa are published.
+- **Pushback: "93% agreement, so the judge is reliable?"** Not proven. Almost every answer was correct, so luck gives about the same. A better test would include more bad answers on purpose.
+
+### 38. Refusing needs a named reason
+- **Problem:** The agent said "I can't answer that" to 11 of 54 development questions without looking.
+- **Choice:** It must pick one of eight real limits. If it names none, the app searches.
+- **Result:** 11 fell to 5, and trick questions are still refused. It can still pick a limit that does not apply.
+- **Alternative not taken:** Always search first. Plain search answered 2 of 7 trick questions it should have refused or warned about.
+
+### 39. The held-out set runs once
+- The code refuses a second full run. Problems it showed are listed in EVALS.md and not fixed, because fixing them would turn it into a practice set.
+
+### 40. CI uses saved replies
+- **Choice:** 14 questions with saved replies and 360 saved vectors (1.3 MB). No key and no cost. The questions are the first of each type, not chosen by result.
+- **Why only 360 vectors:** Search only looks at the nearest 50, so leaving out the rest changes no result.
+- **Weak spot:** It catches code that breaks answers, not a model that gets worse over time. A changed prompt needs a fresh local run.

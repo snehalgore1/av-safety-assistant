@@ -1,0 +1,1 @@
+{"text": "{\n  \"tool\": \"none\",\n  \"limit\": \"safety_or_crash_rate_comparison\",\n  \"reason\": \"We cannot calculate crash rates per mile because NHTSA crash reports do not include miles driven.\",\n  \"sql\": \"\",\n  \"search\": \"\",\n  \"sources\": []\n}", "tokens_in": 2993, "tokens_out": 69}

@@ -14,10 +14,11 @@ CANDIDATES = 50  # how many each method contributes before merging
 RRF = 60         # the usual constant for reciprocal rank fusion
 
 # Any shared word counts, because a full question almost never appears word for word in a report.
+# Scores are rounded so that ties are always broken by ID, not by rounding noise that changes with each rebuild.
 # Rare words count more: "Barbara" is in 12 reports, "vehicle" is in 10,860. ts_rank does not do this.
 KEYWORD = """
     SELECT doc_id, row_number() OVER (ORDER BY score DESC, doc_id) AS place FROM (
-        SELECT doc_id, sum(ln((SELECT count(*) FROM documents)::float / reports)) AS score
+        SELECT doc_id, round(sum(ln((SELECT count(*) FROM documents)::float / reports))::numeric, 9) AS score
         FROM unnest(to_tsvector('english', %(question)s)) AS asked
         JOIN word_counts ON word = asked.lexeme
         JOIN documents ON words @@ quote_literal(asked.lexeme)::tsquery

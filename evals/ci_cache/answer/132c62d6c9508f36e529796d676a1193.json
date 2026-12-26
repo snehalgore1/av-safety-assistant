@@ -1,0 +1,1 @@
+{"text": "{\n  \"tool\": \"none\",\n  \"limit\": \"exact_day_or_street\",\n  \"reason\": \"Searching for specific street locations or exact days is restricted by NHTSA rules.\",\n  \"sql\": \"\",\n  \"search\": \"\",\n  \"sources\": []\n}", "tokens_in": 3131, "tokens_out": 64}

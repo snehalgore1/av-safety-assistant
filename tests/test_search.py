@@ -67,6 +67,7 @@ def test_a_bad_request_is_not_repeated(monkeypatch):
 def test_a_question_is_only_embedded_once(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(api, "CACHE", tmp_path)
+    monkeypatch.delenv("CACHE_ONLY", raising=False)
     monkeypatch.setattr(embeddings, "embed", lambda texts: calls.append(texts) or [[0.5, 0.25]])
     assert embeddings.embed_query("a question") == embeddings.embed_query("a question") == [0.5, 0.25]
     assert len(calls) == 1
