@@ -210,7 +210,7 @@ Blank means not filed, withheld, or not on that version of the form. Answers suc
 
 | Column | Blank | Unknown or withheld | Distinct | Free text | Example |
 |---|---|---|---|---|---|
-| `row_id` | 0 (0%) | 0 | 10764 |  | DMV-2020-driver-2 |
+| `row_id` | 0 (0%) | 0 | 10764 |  | DMV-2020-driver-miles-2 |
 | `report_year` | 0 (0%) | 0 | 5 |  | 2020 |
 | `permit_type` | 0 (0%) | 0 | 4 |  | driver |
 | `company` | 0 (0%) | 0 | 42 |  | aiMotive |

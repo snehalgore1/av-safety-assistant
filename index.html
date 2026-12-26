@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV Safety Assistant</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d5d9de, #3a4149); --soft: light-dark(#f4f6f8, #1d2126); --accent: light-dark(#0b5cad, #7db8f5); --warn: light-dark(#fff4d6, #3a2f10); }
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; background: light-dark(#fff, #14171a); color: light-dark(#1b1f24, #e6e9ec); }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1rem; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  form { display: flex; gap: 8px; margin: 8px 0; }
+  input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
+  button { font: inherit; padding: 10px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: light-dark(#fff, #14171a); cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  #examples button { background: none; color: var(--accent); border-color: var(--line); padding: 6px 10px; font-size: .9rem; margin: 0 6px 6px 0; text-align: left; }
+  .small { font-size: .875rem; opacity: .8; }
+  #answer { font-size: 1.1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .warning { background: var(--warn); border-radius: 8px; padding: 8px 12px; margin: 0 0 8px; font-size: .925rem; }
+  details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0 0 8px; }
+  summary { cursor: pointer; overflow-wrap: anywhere; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); padding: 12px; border-radius: 8px; font-size: .85rem; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: .875rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 4px 12px 4px 0; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body>
+<h1>AV Safety Assistant</h1>
+<p>Ask about self-driving and driver-assistance crashes, disengagements, owner complaints and recalls. Answers come only from NHTSA and California DMV reports.</p>
+<form id="form">
+  <input id="question" aria-label="Your question" placeholder="Ask a question" minlength="3" maxlength="300" required>
+  <button id="send">Ask</button>
+</form>
+<p class="small">Please don't enter private information. Questions are sent to Google Gemini and Cloudflare, and Google may use them to improve its products.</p>
+<div id="examples"></div>
+<main id="result" aria-live="polite"></main>
+<script>
+const examples = ["How many Waymo crashes were reported in Phoenix in 2025, and what usually happened?",
+  "What do Tesla Model Y owners say about phantom braking?", "Which Waymo recalls involve flooded roads?", "Which company is the safest?"];
+const $ = id => document.getElementById(id);
+// Text is always added as text, never as HTML, because reports and answers are not trusted.
+function add(parent, tag, text, name) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (name) node.className = name;
+  return parent.appendChild(node);
+}
+function show(data) {
+  const box = $("result");
+  box.replaceChildren();
+  add(box, "h2", "Answer");
+  add(box, "p", data.answer).id = "answer";
+  for (const warning of data.warnings) add(box, "p", warning, "warning");
+  if (data.sources.length) add(box, "p", "Sources: " + data.sources.join(", "), "small");
+  if (data.sql) {
+    add(box, "h2", "SQL and filters used");
+    add(box, "pre", data.sql);
+    const details = add(box, "details");
+    add(details, "summary", `Rows returned: ${data.rows.length}${data.truncated ? " (limit reached, there are more)" : ""}`);
+    const table = add(add(details, "div", undefined, "scroll"), "table");
+    const head = add(table, "tr");
+    data.columns.forEach(column => add(head, "th", column));
+    for (const row of data.rows) {
+      const line = add(table, "tr");
+      row.forEach(value => add(line, "td", value === null ? "" : Array.isArray(value) ? value.join(", ") : String(value)));
+    }
+  }
+  if (data.reports.length) {
+    add(box, "h2", "Reports found by search");
+    add(box, "p", `Searched for "${data.search}" in ${data.search_sources.join(", ") || "all sources"}. These are the closest matches, not every report.`, "small");
+    for (const report of data.reports) {
+      const details = add(box, "details");
+      add(details, "summary", `${data.citations.includes(report.doc_id) ? "Cited: " : ""}${report.doc_id}, ${report.source_label}`);
+      add(details, "p", report.title, "small");
+      add(details, "p", report.body);
+    }
+  }
+  const s = data.stats;
+  add(box, "p", `${s.seconds} seconds, ${s.tokens_in + s.tokens_out} tokens, cost $0 on the free tier ($${s.paid_price_usd} at list price)${s.from_cache ? ", from saved replies" : ""}`, "small");
+}
+async function send(event) {
+  event?.preventDefault();
+  $("send").disabled = true;
+  $("result").replaceChildren();
+  add($("result"), "p", "Reading the reports...");
+  try {
+    const reply = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: $("question").value})});
+    const data = await reply.json();
+    if (reply.ok) show(data);
+    else $("result").firstChild.textContent = typeof data.detail === "string" ? data.detail : "Please ask a question of 3 to 300 characters.";
+  } catch {
+    $("result").firstChild.textContent = "Could not reach the app. Please try again.";
+  } finally {
+    $("send").disabled = false;
+  }
+}
+$("form").addEventListener("submit", send);
+for (const text of examples) {
+  const button = add($("examples"), "button", text);
+  button.type = "button";
+  button.onclick = () => { $("question").value = text; $("form").requestSubmit(); };
+}
+</script>
+</body>
+</html>

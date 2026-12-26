@@ -81,7 +81,7 @@ CREATE TABLE mileage (
     disengagements int NOT NULL,
     miles numeric NOT NULL
 );
-COMMENT ON TABLE mileage IS 'California DMV autonomous test miles, one row per vehicle per report year. The only mileage in this database. Rate = sum(disengagements) / sum(miles). Never divide crashes by these miles.';
+COMMENT ON TABLE mileage IS 'California DMV autonomous test miles, one row per vehicle per report year. Cite row_id. The only mileage in this database. Rate = sum(disengagements) / sum(miles). Never divide crashes by these miles.';
 
 CREATE TABLE complaints (
     complaint_id text PRIMARY KEY,

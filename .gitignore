@@ -3,3 +3,6 @@ data/raw/
 __pycache__/
 .pytest_cache/
 .venv/
+logs/
+# Saved replies can repeat what someone asked
+data/cache/answer/

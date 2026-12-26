@@ -4,47 +4,14 @@ Each batch is saved as soon as it arrives, so a stopped run continues where it l
 """
 import json
 import os
-import time
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from hashlib import sha256
-from pathlib import Path
 
 import psycopg
 
-CACHE = Path(__file__).parent / "data" / "cache" / "queries"
+from api import FreeLimitReached, cached, post
+
 BATCH = 50
 AT_ONCE = 4  # far below Cloudflare's 3,000 requests a minute
-TRIES = 6
-
-
-class FreeLimitReached(Exception):
-    """The free allowance for today is used up."""
-
-
-def post(url, token, body):
-    """POST JSON. Waits and tries again when the service is busy or limits us."""
-    request = urllib.request.Request(url, json.dumps(body).encode(),
-                                     {"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
-    for attempt in range(TRIES):
-        try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                return json.load(response)
-        except urllib.error.HTTPError as error:
-            message = error.read().decode(errors="replace")[:300]
-            if error.code == 429 and "daily" in message.lower():
-                raise FreeLimitReached("Today's free limit is used up. Run this again tomorrow.") from error
-            if error.code != 429 and error.code < 500:
-                raise RuntimeError(f"The embedding service refused the request ({error.code}): {message}") from error
-            wait = error.headers.get("Retry-After", "")
-            wait = int(wait) if wait.isdigit() else 2 ** attempt
-            problem = error
-        except (urllib.error.URLError, TimeoutError) as error:
-            wait, problem = 2 ** attempt, error
-        if attempt < TRIES - 1:
-            time.sleep(min(wait, 60))
-    raise RuntimeError(f"The embedding service did not answer after {TRIES} tries.") from problem
 
 
 def embed(texts):
@@ -61,20 +28,10 @@ def embed(texts):
 
 
 def embed_query(question):
-    """The vector for a search question, kept on disk so tests and evals never pay for it twice.
-
-    The file name is a hash, so the question itself is not stored.
-    """
+    """The vector for a search question, saved so tests and evals never pay for it twice."""
     text = f"task: search result | query: {question}"
-    path = CACHE / f"{sha256((os.environ['EMBEDDING_MODEL'] + text).encode()).hexdigest()[:32]}.json"
-    if path.exists():
-        return json.loads(path.read_text())
-    vector = [round(number, 6) for number in embed([text])[0]]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(f".{os.getpid()}.tmp")
-    temporary.write_text(json.dumps(vector))
-    temporary.replace(path)
-    return vector
+    make = lambda: [round(number, 6) for number in embed([text])[0]]
+    return cached("queries", os.environ["EMBEDDING_MODEL"] + text, make)[0]
 
 
 def main():

@@ -7,6 +7,7 @@ import urllib.error
 import psycopg
 import pytest
 
+import api
 import embeddings
 import safe_sql
 from search import search
@@ -25,38 +26,51 @@ def fake_network(monkeypatch, *replies):
         if isinstance(reply, Exception):
             raise reply
         return io.BytesIO(json.dumps(reply).encode())
-    monkeypatch.setattr(embeddings.urllib.request, "urlopen", urlopen)
-    monkeypatch.setattr(embeddings.time, "sleep", waits.append)
+    monkeypatch.setattr(api.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(api.time, "sleep", waits.append)
     return waits
 
 
 def test_rate_limit_waits_as_told_then_succeeds(monkeypatch):
     waits = fake_network(monkeypatch, failure(429, headers={"Retry-After": "7"}), failure(503), {"ok": True})
-    assert embeddings.post("https://example.com", "token", {}) == {"ok": True}
+    assert api.post("https://example.com", "token", {}) == {"ok": True}
     assert waits == [7, 2]
+
+
+def test_google_style_wait_is_read_from_the_body(monkeypatch):
+    waits = fake_network(monkeypatch, failure(429, b'{"retryDelay": "12s"}'), {"ok": True})
+    assert api.post("https://example.com", "token", {}) == {"ok": True}
+    assert waits == [13]
+
+
+def test_cache_only_never_calls_a_service(monkeypatch, tmp_path):
+    monkeypatch.setattr(api, "CACHE", tmp_path)
+    monkeypatch.setenv("CACHE_ONLY", "1")
+    with pytest.raises(api.ServiceFailed, match="CACHE_ONLY"):
+        api.cached("queries", "new", lambda: pytest.fail("called the service"))
 
 
 def test_daily_limit_stops_at_once_with_a_clear_message(monkeypatch):
     waits = fake_network(monkeypatch, failure(429, b"you have used up your daily free allocation"))
-    with pytest.raises(embeddings.FreeLimitReached, match="tomorrow"):
-        embeddings.post("https://example.com", "token", {})
+    with pytest.raises(api.FreeLimitReached, match="tomorrow"):
+        api.post("https://example.com", "token", {})
     assert waits == []
 
 
 def test_a_bad_request_is_not_repeated(monkeypatch):
     waits = fake_network(monkeypatch, failure(400, b"bad input"))
-    with pytest.raises(RuntimeError, match="bad input"):
-        embeddings.post("https://example.com", "token", {})
+    with pytest.raises(api.ServiceFailed, match="bad input"):
+        api.post("https://example.com", "token", {})
     assert waits == []
 
 
 def test_a_question_is_only_embedded_once(monkeypatch, tmp_path):
     calls = []
-    monkeypatch.setattr(embeddings, "CACHE", tmp_path)
+    monkeypatch.setattr(api, "CACHE", tmp_path)
     monkeypatch.setattr(embeddings, "embed", lambda texts: calls.append(texts) or [[0.5, 0.25]])
     assert embeddings.embed_query("a question") == embeddings.embed_query("a question") == [0.5, 0.25]
     assert len(calls) == 1
-    assert not any("a question" in path.read_text() for path in tmp_path.iterdir())
+    assert not any("a question" in path.read_text() for path in tmp_path.rglob("*.json"))
 
 
 # ---------- real data ----------

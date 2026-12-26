@@ -264,7 +264,7 @@ def clean_dmv():
                 miles = sum(number(cell) for cell in row[4:end])
                 total_mismatches += abs(miles - number(row[end])) > 1
                 stated[year, permit] += int(number(row[3]))
-                vehicles.append(base | {"vin": row[2], "disengagements": int(number(row[3])), "miles": round(miles, 2)})
+                vehicles.append(base | {"row_id": f"DMV-{year}-{permit_type}-miles-{line}", "vin": row[2], "disengagements": int(number(row[3])), "miles": round(miles, 2)})
         if kind == "disengagements":
             filled = [tuple(r[:9]) for r in rows if any(r)]
             identical += len(filled) - len(set(filled))

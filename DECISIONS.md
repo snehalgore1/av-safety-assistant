@@ -167,3 +167,40 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 
 ### 27. Save every vector
 - Document vectors live in a table that reloading does not delete. Question vectors are small files in `data/cache`, named by a hash so the question text is not stored. Automated tests can use them without calling any service.
+
+## Stage 4: agent and web app
+
+### 28. A small fixed graph, not a free-roaming agent
+- **Choice:** LangGraph with four steps: plan (SQL, text, both or none), gather, write, give up. A weak result goes back to plan once.
+- **Alternative:** Let the model call tools in a loop until it is satisfied.
+- **Why not:** A loop can use many calls on a small free quota, and it is harder to test. Here a question costs 1 to 4 model calls, never more.
+- **Weak spot:** Questions that need three or more separate look-ups may fail.
+- **Pushback: "Why LangGraph for four steps?"** Plain Python could do it. LangGraph makes the retry paths explicit and is a common tool, but the logic does not depend on it.
+
+### 29. Code checks the citations, not the model
+- **Choice:** Every ID in square brackets must appear in the evidence. If one does not, or a text answer has no ID, the answer is thrown away and retried once. After that the app says "I don't know".
+- **Weak spot:** This proves the report exists and was read. It does not prove the sentence matches the report. The stage 5 judge measures that.
+
+### 30. "None" is a real choice
+- The planner can say the data cannot answer, for example "Which company is safest?" That costs one call, and the reason is shown.
+- **Weak spot:** It could refuse something answerable. The evals need to count that too.
+
+### 31. Table descriptions come from the database
+- The prompt is built from table comments and real category values, so the model sees 'Non-Motorist: Cyclist' and does not have to guess it. One place to maintain, about 2,200 tokens per question.
+
+### 32. Say what search cannot see
+- **Problem:** 5,011 of Tesla's 5,078 crash reports have no readable text. A search answer about Tesla would quietly describe the other 67.
+- **Choice:** Any search of crash reports shows how many descriptions are missing. The numbers come from the database, not the model.
+
+### 33. Give DMV mileage rows their own IDs
+- **Problem:** Mileage rows and disengagement rows were numbered the same way, so 6,848 IDs meant two different records. A citation could have pointed to the wrong one.
+- **Fix:** Mileage IDs now contain "miles". All 83,850 IDs across the five sources are different.
+
+### 34. Limits for a public page
+- 5 questions a minute per visitor and 150 a day in total, a notice not to enter private information, and plain messages when a limit is hit. The app container only has the read-only database login.
+- **Waiting:** Long jobs wait up to 60 seconds for a rate limit. The web app stops at 8 seconds and says to try again.
+- **Privacy:** The question is not written to the log. The log has time, tool, tokens, seconds and cost.
+- **Weak spot:** Counts are in memory, so a restart resets them. Saved replies can repeat parts of a question, so that folder is not committed.
+
+### 35. Cost shown two ways
+- The real cost is $0 on the free tier. The page also shows the paid list price, about $0.002 a question, because "free" says nothing about what it would cost at scale.

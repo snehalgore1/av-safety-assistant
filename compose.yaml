@@ -16,5 +16,25 @@ services:
       interval: 2s
       retries: 30
 
+  app:
+    build: .
+    env_file: .env
+    environment:
+      # Inside Docker the database is called db. The app only gets the read-only login.
+      READER_DATABASE_URL: postgresql://av_reader:${READER_PASSWORD}@db:5432/av_safety
+      DATABASE_URL: ""
+      ADMIN_PASSWORD: ""
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data/cache:/app/data/cache
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 10
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db:
