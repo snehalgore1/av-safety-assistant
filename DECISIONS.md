@@ -236,7 +236,7 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 ## Stage 6: public demo
 
 ### 41. Render for the app, Neon for the database
-- **Choice:** Both have free plans that fit. The app uses about 90 MB of Render's 512 MB, and the database 152 MB of Neon's 1 GB. Render's own free Postgres is deleted after 30 days.
+- **Choice:** Both have free plans that fit. The app uses about 90 MB of Render's 512 MB, and the database 152 MB of Neon's 1 GB. Render's own free Postgres expires after 30 days.
 - **Weak spot:** Render sleeps after 15 quiet minutes, so the first visit is slow. Compiling Python during the build cut the app's start from 55 to 27 seconds.
 - **Pushback: "Why not keep it awake?"** Pinging it only to dodge the free plan's rule is not fair use, and a demo doesn't need it.
 
