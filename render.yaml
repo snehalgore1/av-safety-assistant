@@ -1,0 +1,26 @@
+# The demo app on Render's free plan. The database is on Neon. Secrets are typed into Render, never stored here.
+services:
+  - type: web
+    name: av-safety-assistant
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass  # a failed test or eval stops the deploy
+    envVars:
+      - {key: ANSWER_PROVIDER, value: gemini}
+      - {key: ANSWER_URL, value: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"}
+      - {key: ANSWER_MODEL, value: gemini-3.5-flash-lite}
+      - {key: ANSWER_PRICE_IN, value: "0.30"}
+      - {key: ANSWER_PRICE_OUT, value: "2.50"}
+      - {key: EMBEDDING_PROVIDER, value: cloudflare}
+      - {key: EMBEDDING_MODEL, value: "@cf/google/embeddinggemma-2"}
+      - {key: EMBEDDING_DIMENSIONS, value: "768"}
+      - {key: VISITOR_HEADER, value: CF-Connecting-IP}
+      - {key: READER_DATABASE_URL, sync: false}
+      - {key: GEMINI_API_KEY, sync: false}
+      - {key: CLOUDFLARE_ACCOUNT_ID, sync: false}
+      - {key: CLOUDFLARE_API_TOKEN, sync: false}
+      - {key: LANGFUSE_PUBLIC_KEY, sync: false}
+      - {key: LANGFUSE_SECRET_KEY, sync: false}
+      - {key: LANGFUSE_BASE_URL, sync: false}

@@ -1,5 +1,6 @@
 """The web app: one page, one endpoint to ask, and one to check it is alive."""
 import logging
+import os
 import time
 from collections import defaultdict, deque
 from pathlib import Path
@@ -42,6 +43,14 @@ def check_limits(visitor):
     today["count"] += 1
 
 
+def visitor(request):
+    """Behind a host's proxy every request comes from the proxy, so read the address from the header the host sets.
+
+    Off unless VISITOR_HEADER is set, because anyone can send a fake header to a server with no proxy in front.
+    """
+    return request.headers.get(os.environ.get("VISITOR_HEADER") or "none") or (request.client.host if request.client else "unknown")
+
+
 @app.get("/")
 def page():
     return FileResponse(Path(__file__).parent / "index.html")
@@ -54,7 +63,7 @@ def health():
 
 @app.post("/ask")
 def answer(body: Question, request: Request):
-    check_limits(request.client.host if request.client else "unknown")
+    check_limits(visitor(request))
     try:
         return ask(body.question.strip())
     except FreeLimitReached:

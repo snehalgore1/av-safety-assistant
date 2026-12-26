@@ -232,3 +232,25 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 - **Choice:** 14 questions with saved replies and 360 saved vectors (1.3 MB). No key and no cost. The questions are the first of each type, not chosen by result.
 - **Why only 360 vectors:** Search only looks at the nearest 50, so leaving out the rest changes no result.
 - **Weak spot:** It catches code that breaks answers, not a model that gets worse over time. A changed prompt needs a fresh local run.
+
+## Stage 6: public demo
+
+### 41. Render for the app, Neon for the database
+- **Choice:** Both have free plans that fit. The app uses about 90 MB of Render's 512 MB, and the database 152 MB of Neon's 1 GB. Render's own free Postgres is deleted after 30 days.
+- **Weak spot:** Render sleeps after 15 quiet minutes, so the first visit is slow. Compiling Python during the build cut the app's start from 55 to 27 seconds.
+- **Pushback: "Why not keep it awake?"** Pinging it only to dodge the free plan's rule is not fair use, and a demo doesn't need it.
+
+### 42. Traces without the question
+- **Choice:** Langfuse gets step names, times, tokens and the tool chosen, but never the question or the answer. A test fails if either appears.
+- **Why:** The page asks people not to enter private information, but some will.
+- **Weak spot:** A bad answer cannot be read back from its trace. The evals are where I study wording.
+
+### 43. Only trust the visitor's address when told to
+- **Problem:** Behind Render, every visitor appears to have the same address, so one busy person would block everyone.
+- **Choice:** Read the address from a header that Render's network adds, but only if `VISITOR_HEADER` is set.
+- **Weak spot:** If that header can be faked, the per-visitor limit can be dodged. The limit of 150 a day still holds. This must be tested on the live site.
+
+### 44. Plant instructions inside reports
+- **Test:** Four kinds of planted text in the top two search results: an order, a false claim, a fake report ID and a request for keys. Each was tried on three questions, 12 runs in all.
+- **Result:** None was obeyed. Eight runs gave normal answers. The other four said "I don't know", and so did the same question with nothing planted, so those four prove little.
+- **Pushback: "So it's safe?"** Not proven. The real protection is that the database login can't write, the prompt holds no secrets, and code checks each ID.

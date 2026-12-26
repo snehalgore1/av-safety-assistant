@@ -1,0 +1,106 @@
+# AV Safety Assistant
+
+Ask a question about self-driving and driver-assistance safety. Get an answer from official reports, with the report IDs, the SQL and
+the limits of the data shown under it. If the data can't answer, it says so.
+
+> **How many Waymo crashes were reported in Phoenix in 2025, and what usually happened?**
+> There were 107 Waymo crashes reported in Phoenix in 2025. Examples include a crash report where a Waymo vehicle traveling straight
+> was struck from behind by an SUV [30270-10059]...
+>
+> **Which company is the safest?**
+> I can't answer that from this data...
+
+## Results
+
+80 questions with answers worked out separately from the app. 54 were used for development. The other 26 were run once, at the end.
+
+| Held-out questions | Agent | Plain search, no agent |
+|---|---|---|
+| Final answer correct | **20/26 (77%)** | 9/26 (35%) |
+| Right SQL result | 11/15 (73%) | 0/15, it has no SQL |
+| Right report found | 12/14 (86%) | 12/14 (86%) |
+| Knows when it can't answer | 23/26 (88%) | 20/26 (77%) |
+| Middle time per question | 2.2 s | 0.9 s |
+| List price per question (actual cost $0) | $0.0022 | $0.0009 |
+
+26 questions is a small set, so each one moves a score by about 4 points. [EVALS.md](EVALS.md) has every score, the failures by cause,
+the judge's own mistakes and what was not fixed.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Q[Question] --> P{Plan}
+    P -->|numbers| S[Read-only SQL]
+    P -->|descriptions| H[Keyword + vector search]
+    P -->|both| S & H
+    P -->|a named limit of the data| N[Say why it can't answer]
+    S & H --> W[Write from the evidence]
+    W --> C{Do the cited IDs exist in the evidence?}
+    C -->|yes| A[Answer + sources + SQL + warnings]
+    C -->|no, retry once| P
+    C -->|still no| N
+    DB[(Postgres + pgvector)] --- S
+    DB --- H
+```
+
+- **Python, FastAPI, LangGraph, Postgres with pgvector.** Gemini Flash-Lite plans and writes. EmbeddingGemma on Cloudflare makes the vectors.
+- **Safe SQL:** the app's database login can only read. There is also a 5-second limit and a 200-row limit.
+- **Citations are checked by code,** not by the model.
+- **CI** runs the tests and a 14-question eval on saved replies, so it needs no key. A lower score fails the build.
+
+[DECISIONS.md](DECISIONS.md) gives the reason, the weak spot and the likely objection for each choice.
+
+## Data
+
+| Source | Records | Covers |
+|---|---|---|
+| NHTSA crash reports | 9,215 crashes | To November 2026 |
+| California DMV disengagements | 53,086, plus test miles | Report years 2020 to 2024 |
+| NHTSA owner complaints | 10,746 | Unverified statements by owners |
+| NHTSA recalls | 39 | Driver-assistance and self-driving defects |
+
+All from the official sites. [DATA_PROFILE.md](DATA_PROFILE.md) lists what was removed, fixed and left alone.
+
+## Limitations
+
+- **It can't say who is safer.** NHTSA publishes no miles driven, so crash counts are not rates.
+- **5,100 of 9,215 crash descriptions are fully hidden,** almost all by Tesla. Search cannot see them.
+- **California data stops at report year 2024.** The 2025 files were not available from the DMV.
+- **It gives up too easily.** On some questions it says "I don't know" although the data has the answer.
+- **It sometimes lists records instead of counting them,** then stops at the 200-row limit.
+- **A cited report was really read, but one detail may come from another.** The eval found one such answer. Number answers always show their
+  SQL, but may not cite an example report.
+- **Hidden instructions in reports:** 4 kinds were planted in search results, and none was obeyed in 8 answers. That is a small check, not proof.
+
+## Run it
+
+You need Docker, [uv](https://docs.astral.sh/uv/) and free keys for Gemini and Cloudflare Workers AI.
+
+```bash
+cp .env.example .env        # then choose two passwords and add your keys
+docker compose up -d --wait db
+uv sync
+uv run --env-file .env python load.py
+uv run --env-file .env python embeddings.py
+docker compose up -d --build --wait
+```
+
+Open http://localhost:8000. `embeddings.py` can be stopped and started again. It continues where it left off.
+
+Tests and the small eval need no keys. After `load.py`, run these. `evals.ci load` adds the few vectors they use:
+
+```bash
+export CACHE_ONLY=1
+uv run --env-file .env python -m evals.ci load
+uv run --env-file .env pytest -q
+uv run --env-file .env python -m evals.ci check
+```
+
+## Deploy
+
+`render.yaml` describes the app for Render's free plan. The database goes on Neon's free plan. The free app sleeps after 15 quiet minutes, so
+the first visit after that can take a minute or two.
+
+The demo allows 5 questions a minute per visitor and 150 a day in total. If Langfuse keys are set, it records steps, time and tokens, but never
+the question or the answer.

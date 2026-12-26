@@ -145,3 +145,33 @@ def test_long_waits_fail_fast_on_the_web(monkeypatch):
     monkeypatch.setattr(api.urllib.request, "urlopen", lambda request, timeout: (_ for _ in ()).throw(error))
     with pytest.raises(api.FreeLimitReached, match="minute"):
         api.post("https://example.com", "token", {})
+
+
+def test_visitors_behind_a_proxy_are_counted_apart(client, monkeypatch):
+    def codes(number):
+        return {client.post("/ask", json={"question": "hello"}, headers={"X-Real": str(i)}).status_code for i in range(number)}
+    assert 429 in codes(web.PER_MINUTE + 1)  # not configured, so a made-up header does not help
+    web.recent.clear()
+    monkeypatch.setenv("VISITOR_HEADER", "X-Real")
+    assert codes(web.PER_MINUTE + 1) == {200}
+
+
+def test_traces_hold_no_question_or_answer(monkeypatch, tmp_path):
+    from langfuse import Langfuse
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+    sent = InMemorySpanExporter()
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.delenv("CACHE_ONLY", raising=False)
+    client = Langfuse(public_key="pk-test", secret_key="sk-test", base_url="http://localhost:9", span_exporter=sent)
+    reply = json.dumps(planned("none", reason="PRIVATE answer"))
+    monkeypatch.setattr(api, "post", lambda *_: {"choices": [{"message": {"content": reply}}],
+                                                 "usage": {"prompt_tokens": 70, "total_tokens": 80}})
+    monkeypatch.setattr(api, "CACHE", tmp_path)
+    monkeypatch.setattr(agent, "LOG", tmp_path / "queries.jsonl")
+    agent.ask("PRIVATE question")
+    client.flush()
+    spans = sent.get_finished_spans()
+    assert {"question", "plan", "answer model", "give_up"} <= {span.name for span in spans}
+    assert len({span.context.trace_id for span in spans}) == 1  # one question is one trace
+    everything = " ".join(span.to_json() for span in spans)
+    assert "PRIVATE" not in everything and "70" in everything

@@ -15,6 +15,7 @@ from langgraph.graph import END, START, StateGraph
 import safe_sql
 from api import chat
 from search import search
+from tracing import span
 
 LOG = Path(__file__).parent / "logs" / "queries.jsonl"
 TRIES = 2
@@ -231,10 +232,17 @@ def after_write(state):
     return "plan" if state["tries"] < TRIES else "give_up"
 
 
+def timed(step):
+    def run(state):
+        with span(step.__name__):
+            return step(state)
+    return run
+
+
 def build():
     graph = StateGraph(State)
     for step in (plan, gather, write, give_up):
-        graph.add_node(step.__name__, step)
+        graph.add_node(step.__name__, timed(step))
     graph.add_edge(START, "plan")
     graph.add_conditional_edges("plan", after_plan, ["gather", "give_up"])
     graph.add_conditional_edges("gather", after_gather, ["write", "plan", "give_up"])
@@ -248,7 +256,11 @@ AGENT = build()
 
 def ask(question):
     start = time.perf_counter()
-    state = AGENT.invoke({"question": question})
+    with span("question", "agent") as trace:
+        state = AGENT.invoke({"question": question})
+        if trace:
+            trace.update(metadata={"tool": state["plan"]["tool"], "limit": state["plan"]["limit"], "tries": state["tries"],
+                                   "supported": state["supported"], "reports_cited": len(state["citations"])})
     tokens_in, tokens_out = (sum(call[side] for call in state["calls"]) for side in ("tokens_in", "tokens_out"))
     stats = {"seconds": round(time.perf_counter() - start, 2), "waited": sum(call.get("waited", 0) for call in state["calls"]),
              "model_calls": len(state["calls"]), "tries": state["tries"],

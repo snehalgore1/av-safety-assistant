@@ -9,6 +9,8 @@ import urllib.request
 from hashlib import sha256
 from pathlib import Path
 
+from tracing import span
+
 CACHE = Path(__file__).parent / "data" / "cache"
 TRIES = 4
 waited = threading.local()  # seconds spent waiting for rate limits, so evals can report the app's own speed
@@ -100,7 +102,11 @@ def chat(job, messages, schema):
             raise ServiceFailed("The model did not return a usable reply.") from error
         return {"text": text, "tokens_in": reply["usage"]["prompt_tokens"],
                 "tokens_out": reply["usage"]["total_tokens"] - reply["usage"]["prompt_tokens"]}  # includes thinking
-    saved, from_cache = cached(job.lower(), url + json.dumps(body, sort_keys=True), ask)
+    with span(f"{job.lower()} model", "generation", model=body["model"]) as trace:
+        saved, from_cache = cached(job.lower(), url + json.dumps(body, sort_keys=True), ask)
+        if trace:
+            used = {"input": 0, "output": 0} if from_cache else {"input": saved["tokens_in"], "output": saved["tokens_out"]}
+            trace.update(usage_details=used, metadata={"from_cache": from_cache, "waited": waited.seconds})
     usage = {"tokens_in": saved["tokens_in"], "tokens_out": saved["tokens_out"], "from_cache": from_cache,
              "seconds": round(time.perf_counter() - start, 2), "waited": waited.seconds}
     return json.loads(saved["text"]), usage
