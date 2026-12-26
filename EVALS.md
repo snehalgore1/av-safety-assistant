@@ -120,7 +120,7 @@ waiting, so its times cannot be compared.
 `.github/workflows/ci.yml` runs all tests, then 14 development questions using saved replies, so it needs no key. The build fails if a
 score drops. It also fails if a prompt changes, because there is no saved reply, until someone reruns the questions and commits the new scores.
 
-It passed in a clean copy with a new database. A planted fault dropped answers from 11/14 to 9/14 and failed it. It has not run on GitHub yet.
+It passed in a clean copy with a new database. A planted fault dropped answers from 11/14 to 9/14 and failed it. It also passes on GitHub, in about half a minute.
 
 ## Run it yourself
 
