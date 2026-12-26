@@ -1,0 +1,108 @@
+{
+  "nhtsa": {
+    "raw_rows": 15194,
+    "removed_nothing_to_report_filings": 3522,
+    "removed_outdated_versions": 2024,
+    "removed_duplicate_reports_of_same_crash": 433,
+    "crashes": 9215,
+    "crashes_without_incident_id": 42,
+    "merged_crashes_where_reports_disagree_on_injury": 7,
+    "narratives": {
+      "readable": 3733,
+      "redacted": 5100,
+      "partial": 381,
+      "missing": 1
+    },
+    "narratives_by_system": {
+      "ADS": {
+        "partial": 301,
+        "readable": 3125,
+        "redacted": 12
+      },
+      "ADAS": {
+        "readable": 461,
+        "redacted": 4983,
+        "partial": 75,
+        "missing": 1
+      },
+      "Unknown": {
+        "readable": 147,
+        "redacted": 105,
+        "partial": 5
+      }
+    },
+    "redacted_narratives_by_company": {
+      "Tesla, Inc.": 5010,
+      "BMW": 31,
+      "Subaru of America, Inc.": 21,
+      "Lucid USA, Inc.": 14,
+      "Argo AI": 9
+    },
+    "narratives_with_garbled_characters": 14,
+    "impossible_speeds_blanked": 4,
+    "placeholder_dates_blanked": 1
+  },
+  "dmv": {
+    "disengagement_rows": 53086,
+    "identical_rows_kept": 32554,
+    "permit_years_checked_against_company_totals": 149,
+    "permit_years_where_rows_differ_from_total": 0,
+    "wrong_permit_numbers_fixed": 3,
+    "unreadable_dates": 0,
+    "dates_outside_reporting_period": 13,
+    "unclear_initiator": 58,
+    "missing_descriptions": 0,
+    "distinct_descriptions": 1608,
+    "mileage_rows": 10764,
+    "mileage_rows_where_months_differ_from_annual_total": 7,
+    "miles_by_year": {
+      "2020 with driver": 1993884,
+      "2021 driverless": 24982,
+      "2021 with driver": 4091158,
+      "2022 driverless": 622259,
+      "2022 with driver": 5106023,
+      "2023 driverless": 3267793,
+      "2023 with driver": 5801676,
+      "2024 driverless": 552895,
+      "2024 with driver": 3943384
+    }
+  },
+  "raw_file_sha256": {
+    "dmv/2020_driver_disengagements.csv": "07c320e5a926d99eabf279d6d7e0b9a45fe4d2471f8a152e9ed60b01028bee27",
+    "dmv/2020_driver_mileage.csv": "672ebafe7cf4ac08cdc3517b47974d3050ecc6584692e0811657cb8115303f9c",
+    "dmv/2020_first_time_disengagements.csv": "d27d51197f17122bf5e3c7a40aa73f94fc4d4fb4bf385f93a792fc2f1aa5e137",
+    "dmv/2020_first_time_mileage.csv": "109bef3a2405ef267542bf90ba30dbf12843b04cece3452a129c67f158d742cf",
+    "dmv/2021_driver_disengagements.csv": "534d265b80f51a91ac5174790e6d2c6dcd45ecc45a574e4bdf598ac71f2bb3ff",
+    "dmv/2021_driver_mileage.csv": "dacfb9dfb8f967b781f453db8e8773f56383b815b2ae7e86554d81b16a6682a4",
+    "dmv/2021_driverless_disengagements.csv": "006414acf773aca49de4b0230c4da50d7b7e6e29fc9fa069c4a5fef9c53d1e08",
+    "dmv/2021_driverless_mileage.csv": "0a2fb146f8dfe1c70391f98649e750020337abbb2d4d3e0fecdd3ec01a88e536",
+    "dmv/2021_first_time_disengagements.csv": "2d087e6fd24c9de873cdd51d8bd8548ca6a5395f3fce1f9a88ce914a0fa78a9e",
+    "dmv/2021_first_time_mileage.csv": "6bfde5ceeed3343055d477ea7ad8ccaf42f625a24ffa541fa7fe818437e8fb99",
+    "dmv/2022_driver_disengagements.csv": "449a03cbf066b18569abc5e5c6e312b4df26cd31508998e09aad8b687c6482c0",
+    "dmv/2022_driver_mileage.csv": "51702c1b98a5067642d9f8fde5445dfe27cb9b284b23c94031cbb6e1a2143280",
+    "dmv/2022_driverless_first_time_mileage.csv": "4016d7acfd7af5d832d01e16fbd76a48b196c6d63074b48dffbf43a75528a455",
+    "dmv/2022_driverless_mileage.csv": "43d86c1be899bcebb03062a707e8ede9a335312ce04bbfe1081806c80579b8aa",
+    "dmv/2022_first_time_disengagements.csv": "a528d694ec6b27bdbd32ddb7932478d826c212f1e15a23f1226708386bacddbe",
+    "dmv/2022_first_time_mileage.csv": "7341cb26e93496969dcce0775ebc0874ff2c5658ebaf2d90ca1d21a8c4a9af42",
+    "dmv/2023_driver_disengagements.csv": "13b25ecfb3ddc8b76d554e382f11424d66c9331cbca0423b459d25cf7bdfd597",
+    "dmv/2023_driver_mileage.csv": "596b8087641e110ce0dca49ed1c917b383e1909c4842ef11aa1ded80acf5e209",
+    "dmv/2023_driverless_disengagements.csv": "6b6afdb105932bc7f43d00995b5dc9ca34e7e6688e4d8b1c3867b8db25c75bed",
+    "dmv/2023_driverless_mileage.csv": "0fa710924acbdbd5540fcf031506513932e80650126e51e58abee9ffac0aa2a4",
+    "dmv/2023_first_time_disengagements.csv": "5272ff9f77dc87492abfc6b31a78b39a55f558402b4f8666439d5d60d028c75c",
+    "dmv/2023_first_time_mileage.csv": "9d2fa2772402ff23fc8cdae5877422e12c7157a4c5e9776b9e855ac9265fb64a",
+    "dmv/2024_driver_disengagements.csv": "937fcc119e8782b52fe152c94aab2c72baa93a7283fa918add2dff13f40d7bb5",
+    "dmv/2024_driver_mileage.csv": "862b861a2508f5c312540256a0e6422848112d552cbf5af1e78e1af503e12f55",
+    "dmv/2024_driverless_disengagements.csv": "92b76e0761ac9f7fd038a07f546116379b5f9b103ff1c2dc633619431e58d7c5",
+    "dmv/2024_driverless_mileage.csv": "2e6de109800a13f89b6fdfee0a349715525a937827774d979847f3ebd91bd05e",
+    "dmv/2024_first_time_disengagements.csv": "0535052ead0f2dc723dd28721463bf77c63e5816e71f3dac8828fa1925d7f578",
+    "dmv/2024_first_time_mileage.csv": "23d532bac969b7730bf4500892296a4e26f71ead7508b0cde2c30082c4f4dbbe",
+    "nhtsa_archive/Data_Element_Definitions.pdf": "df7569df7b7259a9bd59e3335d6929c15e46619cf80aaee2a33a253e727dedbc",
+    "nhtsa_archive/Incident_Reports_ADAS.csv": "99579d4c9add8f2fd0adfcff9199210fee8aaf9cbaf64347fd7adbb4446b6f5e",
+    "nhtsa_archive/Incident_Reports_ADS.csv": "cb2b38a21e2ce5c2337dfa0cffe8d6fce5e422cf93fe4c78942eec5cf72f41ba",
+    "nhtsa_archive/Incident_Reports_OTHER.csv": "2464171f22671aa52047ed2e32a3442801ac85d4409f692acea3bf8c6c250899",
+    "nhtsa_current/Data_Element_Definitions.pdf": "26a810752bc811b2be1f2413e5f917199dc54bc5b7263eb4ad80b0a036eb866a",
+    "nhtsa_current/Incident_Reports_ADAS.csv": "132b522539a1015b1124c423c9a05c494b2ed7237083ba1ea700b236bb8cedb3",
+    "nhtsa_current/Incident_Reports_ADS.csv": "0256261c37ca9149325205cd73afe8e84d9569a6b2d0c735736d082c6688c8f5",
+    "nhtsa_current/Incident_Reports_OTHER.csv": "fbe30da3607625e5197eb9f151b4abd8f1c565291f4ee6fc74731a473e41d816"
+  }
+}
