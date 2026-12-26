@@ -69,5 +69,57 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 
 ### 11. Commit the clean data, not the raw files
 - **Problem:** NHTSA replaces its files every month under the same address, so a later download gives different numbers and would break the evals.
-- **Choice:** Commit `data/clean` (about 20 MB) and record a SHA-256 fingerprint of every raw file. Raw files stay out of Git.
+- **Choice:** Commit `data/clean` (about 29 MB) and record a SHA-256 fingerprint of every raw file. Raw files stay out of Git.
 - **Weak spot:** Refreshing the data is a manual step, and eval answers must be recomputed with it.
+
+## Stage 2: database and safe SQL
+
+### 12. Let the database enforce safety, not the prompt
+- **Problem:** In stage 4 a language model will write SQL. It can be wrong, or be tricked by text inside a report.
+- **Options:** Tell the model to behave, check the SQL text, or limit what the database login can do.
+- **Choice:** Layers, strongest first: a login that can only SELECT, a read-only transaction, a 5 second limit, a 200 row limit, and a wrapper that is only valid around a single SELECT.
+- **Why:** Prompts and text checks can be fooled. A login without write permission cannot delete data whatever the SQL says. The tests prove this by switching read-only mode off and trying to write anyway.
+- **Weak spot:** The reader can still run a slow or wide query within the limits. That affects speed, not data.
+- **Pushback: "Why not only allow pre-written queries?"** Safer, but it could only answer questions I thought of in advance.
+
+### 13. Always return the SQL, sources and warnings with the rows
+- **Choice:** `safe_sql.run()` returns them together. Source labels come from the tables the query names, and the warnings are fixed text.
+- **Why:** If the model wrote the labels it could forget or invent them.
+- **Weak spot:** Warnings are generous, so some appear when they are barely needed.
+
+### 14. Postgres 17 in Docker, rebuilt from files
+- **Choice:** The official pgvector image (171 MB download), reachable only from this Mac, on port 5433 to avoid clashing with another Postgres. `load.py` rebuilds everything in one transaction, so a failed load changes nothing.
+- **Alternative:** Migrations and incremental updates. Not worth it for data that loads in about 4 seconds.
+- **Weak spot:** Every refresh replaces everything.
+
+### 15. Descriptions live in the database
+- Table and column comments hold the traps, such as "odometer, NOT miles driven". The stage 4 agent will read the same comments, so there is one place to keep correct.
+
+## Stage 2b: owner complaints and recalls
+
+### 16. Check the join before building it
+- **Result:** 92.0% of crashes match on names as filed. With spelling fixes and a list of 38 model-name fixes, 8,912 of 9,215 (96.7%) match.
+- **By type:** 5,430 of 5,520 driver-assistance crashes match, but Tesla is 4,918 of those 5,520. Without Tesla it is about 85% before the model-name list.
+- **Rule:** A fix is allowed only when it has one possible meaning. "GMC Sierra" could be a 1500 or a 2500, so those crashes stay unlinked.
+- **Pushback: "Why not let an AI match the names?"** The list is short, readable and testable. A wrong guess would link a crash to the wrong car.
+
+### 17. Link self-driving crashes by company, not by car
+- **Problem:** NHTSA files Waymo's recalls under make "WAYMO", model "5TH GENERATION ADS", with no year. A vehicle join finds none of them. It would also attach complaints from private Jaguar owners to Waymo robotaxis.
+- **Choice:** ADS crashes have blank `nhtsa_make` and `nhtsa_model`, so that join is impossible. They reach recalls through `company`.
+- **Weak spot:** A company match is broad. It does not say the crashed car ran the recalled software.
+
+### 18. Keep complaints by NHTSA category, not by keyword
+- **Problem:** There are about 78,000 general "steering" complaints, and most are about mechanical parts.
+- **Choice:** Keep NHTSA's categories for automatic braking, assisted steering, lane keeping and cruise control. That leaves 10,746 complaints and 39 recalls. Warning-only and blind-spot categories are out because they never control the car.
+- **Alternative tested:** Keywords added about 1,500 more, but roughly 6 of 14 sampled were off topic, such as "the car was not on Autopilot".
+- **Weak spot:** Owners choose the category. I read 30 random kept complaints and about 23 were clearly on topic. That is a small sample judged by one reader, not a measured accuracy.
+
+### 19. Separate tables, and refuse side-by-side complaint counts
+- **Choice:** Complaints, recalls and crashes have their own tables and labels. `safe_sql` refuses queries that count complaints or recalls across makes, models or companies. Counts for one vehicle are allowed.
+- **Why:** Tesla and Honda are 73% of these complaints. That could reflect sales and reporting habits as much as defects.
+- **Weak spot:** The refusal reads the SQL text, so an unusual query could get past it. The agent prompt and evals must cover it too.
+- **Pushback: "Isn't refusing unhelpful?"** The app can still show what owners say about one car. It only refuses the ranking the data cannot support.
+
+### 20. Remove private details from complaints
+- VINs, owners' cities and dealer contacts are not stored. 59 phone numbers, emails or VINs inside the text were masked, mostly dealership phone numbers.
+- **Weak spot:** Dealer street addresses written into the text remain. They are already public in NHTSA's file.

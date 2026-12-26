@@ -9,6 +9,14 @@ from pathlib import Path
 RAW = Path(__file__).parent / "data" / "raw"
 NHTSA = "https://static.nhtsa.gov/odi/ffdd/sgo-2021-01/"
 DMV = "https://www.dmv.ca.gov/portal/file/"
+NHTSA_VEHICLES = {
+    "complaints/COMPLAINTS_RECEIVED_2015-2019.zip": "cmpl/COMPLAINTS_RECEIVED_2015-2019.zip",
+    "complaints/COMPLAINTS_RECEIVED_2020-2024.zip": "cmpl/COMPLAINTS_RECEIVED_2020-2024.zip",
+    "complaints/COMPLAINTS_RECEIVED_2025-2026.zip": "cmpl/COMPLAINTS_RECEIVED_2025-2026.zip",
+    "complaints/CMPL.txt": "cmpl/CMPL.txt",
+    "recalls/FLAT_RCL_POST_2010.zip": "rcl/FLAT_RCL_POST_2010.zip",
+    "recalls/RCL.txt": "rcl/RCL.txt",
+}
 
 # (year, permit type) -> (disengagement slug, mileage slug). Slugs are irregular on
 # the DMV site, so they are listed as published. 2020 and 2022 lack some driverless files.
@@ -40,6 +48,8 @@ def sources():
         for kind, slug in zip(("disengagements", "mileage"), slugs):
             if slug:
                 yield f"dmv/{year}_{permit}_{kind}.csv", f"{DMV}{slug}/"
+    for name, path in NHTSA_VEHICLES.items():
+        yield name, f"https://static.nhtsa.gov/odi/ffdd/{path}"
 
 
 def main():
@@ -51,8 +61,8 @@ def main():
             request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(request, timeout=60) as response:
                 body = response.read()
-            expected = b"%PDF" if name.endswith(".pdf") else None
-            if not body or b"<html" in body[:2000].lower() or (expected and not body.startswith(expected)):
+            expected = {".pdf": b"%PDF", ".zip": b"PK"}.get(path.suffix, b"")
+            if not body or b"<html" in body[:2000].lower() or not body.startswith(expected):
                 raise ValueError("the server did not return the expected file")
         except (OSError, ValueError) as error:
             sys.exit(f"DOWNLOAD FAILED: {name}\n  from {url}\n  {error}\nSave it by hand as {path}")

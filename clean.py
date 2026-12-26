@@ -1,8 +1,9 @@
-"""Turn the raw NHTSA and DMV files into three clean CSVs plus a quality log.
+"""Turn the raw NHTSA and DMV files into clean CSVs plus a quality log.
 
 crashes.csv         one row per crash (newest version, duplicate reporters merged)
 disengagements.csv  one row per DMV disengagement (identical rows are kept, see DECISIONS.md)
 mileage.csv         one row per vehicle per DMV reporting year
+complaints.csv, recalls.csv, recall_vehicles.csv   see clean_vehicles.py
 quality.json        every count removed, flagged or redacted, and a hash of each raw file
 """
 import csv
@@ -14,18 +15,12 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
+from clean_vehicles import clean_vehicles
+from names import company_name, squash
+
 ROOT = Path(__file__).parent
 RAW, CLEAN = ROOT / "data" / "raw", ROOT / "data" / "clean"
 
-# One display name per company. Matched on the start of the filed name, so
-# "WAYMO LLC" and "Waymo LLC" agree. The filed name is always kept as well.
-COMPANIES = [
-    "aiMotive", "Apollo", "Apple", "Argo AI", "Aurora", "AutoX", "Beep", "BMW", "Cruise", "Didi",
-    "EasyMile", "Gatik", "Ghost Autonomy", "Imagry", "Intel", "Lyft", "May Mobility", "Mercedes", "Motional", "Nissan",
-    "Nuro", "NVIDIA", "Pony.ai", "Qcraft", "Qualcomm", "Deeproute.ai", "Toyota Research Institute", "Udelv",
-    "Valeo", "Vueron", "Waymo", "WeRide", "Zoox",
-]
-RENAMED = {"woven planet": "Woven by Toyota", "woven by toyota": "Woven by Toyota", "robert bosch": "Bosch", "bosch": "Bosch"}
 PERMIT_TYPOS = {"ATV069": "AVT069", "AVTD007": "AVDT007"}
 
 
@@ -38,18 +33,6 @@ def read_csv(path):
         text = raw.decode("cp1252")
     rows = csv.reader(io.StringIO(text, newline=""))
     return [[squash(cell) for cell in row] for row in rows]
-
-
-def squash(text):
-    return re.sub(r"\s+", " ", text or "").strip()
-
-
-def company_name(filed):
-    lowered = filed.lower()
-    for prefix, name in RENAMED.items():
-        if lowered.startswith(prefix):
-            return name
-    return next((c for c in COMPANIES if lowered.startswith(c.lower())), filed)
 
 
 # ---------- NHTSA ----------
@@ -274,7 +257,7 @@ def clean_dmv():
                     "company": company, "filed_name": row[0], "permit_number": permit}
             if kind == "disengagements":
                 events.append(base | {
-                    "vin": row[3], "event_date": parse_date(row[2]), "driver_present": row[5],
+                    "vin": row[3], "event_date": parse_date(row[2]), "driver_present": row[5].capitalize() if row[5].lower() in ("yes", "no") else "Unknown",
                     "initiated_by": initiator(row[6]), "location_type": location(row[7]), "description": row[8]})
             else:
                 end = header.index("ANNUAL TOTAL")
@@ -317,15 +300,19 @@ def write_csv(name, rows):
 def main():
     CLEAN.mkdir(parents=True, exist_ok=True)
     crashes, crash_log = clean_crashes()
+    complaints, recalls, recall_vehicles, vehicle_log = clean_vehicles(crashes)
     events, vehicles, dmv_log = clean_dmv()
     write_csv("crashes.csv", crashes)
     write_csv("disengagements.csv", events)
     write_csv("mileage.csv", vehicles)
+    write_csv("complaints.csv", complaints)
+    write_csv("recalls.csv", recalls)
+    write_csv("recall_vehicles.csv", recall_vehicles)
     hashes = {str(p.relative_to(RAW)): hashlib.sha256(p.read_bytes()).hexdigest()
               for p in sorted(RAW.rglob("*.*")) if p.is_file()}
-    log = {"nhtsa": crash_log, "dmv": dmv_log, "raw_file_sha256": hashes}
+    log = {"nhtsa": crash_log, "dmv": dmv_log, "vehicles": vehicle_log, "raw_file_sha256": hashes}
     (CLEAN / "quality.json").write_text(json.dumps(log, indent=2) + "\n")
-    print(json.dumps({"nhtsa": crash_log, "dmv": dmv_log}, indent=2))
+    print(json.dumps({"nhtsa": crash_log, "dmv": dmv_log, "vehicles": vehicle_log}, indent=2))
 
 
 if __name__ == "__main__":

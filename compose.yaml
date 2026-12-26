@@ -1,0 +1,20 @@
+name: av-safety
+
+services:
+  db:
+    image: pgvector/pgvector:1.0.0-pg17
+    environment:
+      POSTGRES_DB: av_safety
+      POSTGRES_USER: av_admin
+      POSTGRES_PASSWORD: ${ADMIN_PASSWORD:?copy .env.example to .env first}
+    ports:
+      - "127.0.0.1:5433:5432"  # this Mac only, and not the default port
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U av_admin -d av_safety"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  db:

@@ -67,7 +67,34 @@
       "2024 with driver": 3943384
     }
   },
+  "vehicles": {
+    "crashes_matched_to_an_nhtsa_vehicle": {
+      "ADAS": "5430 of 5520",
+      "ADS": "3238 of 3438",
+      "Unknown": "244 of 257"
+    },
+    "crashes_linked_by_vehicle": 5674,
+    "complaints_read_for_crash_makes": 764932,
+    "complaints_kept": 10746,
+    "complaint_private_details_masked": 59,
+    "complaints_by_make": {
+      "TESLA": 4675,
+      "HONDA": 3153,
+      "HYUNDAI": 450,
+      "FORD": 404,
+      "SUBARU": 358
+    },
+    "recalls_kept": {
+      "Driver assistance": 20,
+      "Self-driving software": 19
+    },
+    "recall_vehicle_links": 133
+  },
   "raw_file_sha256": {
+    "complaints/CMPL.txt": "84585b4ded99b0c45abc4a5dc86f85332ba0a6969d2d7d9b1247f10fc53e8f45",
+    "complaints/COMPLAINTS_RECEIVED_2015-2019.zip": "d184553029ccc3f4378e241a834dcfdd193d97967d727f6a3d526abb769d52e9",
+    "complaints/COMPLAINTS_RECEIVED_2020-2024.zip": "85eb0be08d3bb7724985693c549c60ac9fb8a27855b6af388aa2c2a1e5b1bbff",
+    "complaints/COMPLAINTS_RECEIVED_2025-2026.zip": "6d0f92c6533310892fd5eeccb2ec40c8059ac93ad48868d10f1a921cf242964c",
     "dmv/2020_driver_disengagements.csv": "07c320e5a926d99eabf279d6d7e0b9a45fe4d2471f8a152e9ed60b01028bee27",
     "dmv/2020_driver_mileage.csv": "672ebafe7cf4ac08cdc3517b47974d3050ecc6584692e0811657cb8115303f9c",
     "dmv/2020_first_time_disengagements.csv": "d27d51197f17122bf5e3c7a40aa73f94fc4d4fb4bf385f93a792fc2f1aa5e137",
@@ -103,6 +130,8 @@
     "nhtsa_current/Data_Element_Definitions.pdf": "26a810752bc811b2be1f2413e5f917199dc54bc5b7263eb4ad80b0a036eb866a",
     "nhtsa_current/Incident_Reports_ADAS.csv": "132b522539a1015b1124c423c9a05c494b2ed7237083ba1ea700b236bb8cedb3",
     "nhtsa_current/Incident_Reports_ADS.csv": "0256261c37ca9149325205cd73afe8e84d9569a6b2d0c735736d082c6688c8f5",
-    "nhtsa_current/Incident_Reports_OTHER.csv": "fbe30da3607625e5197eb9f151b4abd8f1c565291f4ee6fc74731a473e41d816"
+    "nhtsa_current/Incident_Reports_OTHER.csv": "fbe30da3607625e5197eb9f151b4abd8f1c565291f4ee6fc74731a473e41d816",
+    "recalls/FLAT_RCL_POST_2010.zip": "94a6edd978245a3830edac649ca5bd796e1d225139932ca0f3739d000b4b994b",
+    "recalls/RCL.txt": "3438cc7e4131efa401dfe6437dbe035607e092c129155dfb411d459d58802203"
   }
 }

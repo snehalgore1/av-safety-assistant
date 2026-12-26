@@ -41,6 +41,8 @@ Written by `profile_data.py` from the downloaded files. Do not edit by hand.
 | nhtsa_current/Incident_Reports_ADS.csv | 2,008 | 116 |
 | nhtsa_current/Incident_Reports_OTHER.csv | 37 | 116 |
 
+Complaints and recalls arrive as large zip files (222 MB). They are filtered to the tables below and stay out of the list above.
+
 ## What cleaning removed, kept and flagged
 
 ```json
@@ -112,6 +114,29 @@ Written by `profile_data.py` from the downloaded files. Do not edit by hand.
       "2024 driverless": 552895,
       "2024 with driver": 3943384
     }
+  },
+  "vehicles": {
+    "crashes_matched_to_an_nhtsa_vehicle": {
+      "ADAS": "5430 of 5520",
+      "ADS": "3238 of 3438",
+      "Unknown": "244 of 257"
+    },
+    "crashes_linked_by_vehicle": 5674,
+    "complaints_read_for_crash_makes": 764932,
+    "complaints_kept": 10746,
+    "complaint_private_details_masked": 59,
+    "complaints_by_make": {
+      "TESLA": 4675,
+      "HONDA": 3153,
+      "HYUNDAI": 450,
+      "FORD": 404,
+      "SUBARU": 358
+    },
+    "recalls_kept": {
+      "Driver assistance": 20,
+      "Self-driving software": 19
+    },
+    "recall_vehicle_links": 133
   }
 }
 ```
@@ -157,6 +182,8 @@ Blank means not filed, withheld, or not on that version of the form. Answers suc
 | `other_contact_area` | 1,663 (18%) | 3,110 | 97 |  | Front Right |
 | `narrative_status` | 0 (0%) | 0 | 4 |  | readable |
 | `narrative` | 1 (0%) | 0 | 4118 | **yes** | This vehicle is equipped with Lane Keep Assist fea |
+| `nhtsa_make` | 3,541 (38%) | 0 | 37 |  | INTERNATIONAL |
+| `nhtsa_model` | 3,541 (38%) | 0 | 155 |  | LT |
 
 ## Clean table: disengagements (53,086 rows)
 
@@ -172,7 +199,7 @@ Blank means not filed, withheld, or not on that version of the form. Answers suc
 | `permit_number` | 0 (0%) | 0 | 42 |  | AVT036 |
 | `vin` | 0 (0%) | 0 | 832 |  | JTDKN3DU2A5101201 |
 | `event_date` | 0 (0%) | 0 | 1497 |  | 2019-12-02 |
-| `driver_present` | 0 (0%) | 0 | 6 |  | Yes |
+| `driver_present` | 0 (0%) | 37 | 3 |  | Yes |
 | `initiated_by` | 0 (0%) | 58 | 5 |  | Test driver |
 | `location_type` | 0 (0%) | 0 | 9 |  | Freeway |
 | `description` | 0 (0%) | 0 | 1608 | **yes** | The test vehicle's software recommended an incorre |
@@ -192,6 +219,52 @@ Blank means not filed, withheld, or not on that version of the form. Answers suc
 | `vin` | 0 (0%) | 0 | 3787 |  | JTDKN3DU2A5101201 |
 | `disengagements` | 0 (0%) | 0 | 150 |  | 25 |
 | `miles` | 0 (0%) | 0 | 5945 |  | 543.0 |
+
+## Clean table: complaints (10,746 rows)
+
+Blank means not filed, withheld, or not on that version of the form. Answers such as `Unknown` are counted separately.
+
+| Column | Blank | Unknown or withheld | Distinct | Free text | Example |
+|---|---|---|---|---|---|
+| `complaint_id` | 0 (0%) | 0 | 10746 |  | 10864837 |
+| `make` | 0 (0%) | 0 | 36 |  | CHRYSLER |
+| `model` | 0 (0%) | 0 | 136 |  | PACIFICA |
+| `model_year` | 0 (0%) | 0 | 15 |  | 2017 |
+| `incident_date` | 0 (0%) | 0 | 2338 |  | 2016-05-02 |
+| `received_date` | 0 (0%) | 0 | 2134 |  | 2016-05-13 |
+| `state` | 0 (0%) | 0 | 54 |  | IA |
+| `crash_claimed` | 0 (0%) | 0 | 2 |  | False |
+| `injuries_claimed` | 0 (0%) | 0 | 11 |  | 0 |
+| `deaths_claimed` | 0 (0%) | 0 | 4 |  | 0 |
+| `components` | 0 (0%) | 0 | 764 |  | FORWARD COLLISION AVOIDANCE; STEERING |
+| `description` | 0 (0%) | 7 | 10701 | **yes** | MY LOCAL DEALER (CONFIRMED BY FCA LLC) HAS TOLD ME |
+
+## Clean table: recalls (39 rows)
+
+Blank means not filed, withheld, or not on that version of the form. Answers such as `Unknown` are counted separately.
+
+| Column | Blank | Unknown or withheld | Distinct | Free text | Example |
+|---|---|---|---|---|---|
+| `recall_id` | 0 (0%) | 0 | 39 |  | 18V332000 |
+| `recall_type` | 0 (0%) | 0 | 2 |  | Driver assistance |
+| `company` | 0 (0%) | 0 | 17 |  | Chrysler (FCA US LLC) |
+| `received_date` | 0 (0%) | 0 | 38 |  | 2018-05-17 |
+| `units_affected` | 0 (0%) | 0 | 37 |  | 4815661 |
+| `components` | 0 (0%) | 0 | 17 |  | VEHICLE SPEED CONTROL:CRUISE CONTROL |
+| `defect` | 0 (0%) | 0 | 39 | **yes** | Chrysler (FCA US LLC) is recalling certain 2014-20 |
+| `consequence` | 0 (0%) | 0 | 38 | **yes** | If the vehicle maintains its speed or accelerates  |
+| `remedy` | 0 (0%) | 0 | 39 | **yes** | Chrysler will notify owners, and dealers will insp |
+
+## Clean table: recall_vehicles (133 rows)
+
+Blank means not filed, withheld, or not on that version of the form. Answers such as `Unknown` are counted separately.
+
+| Column | Blank | Unknown or withheld | Distinct | Free text | Example |
+|---|---|---|---|---|---|
+| `recall_id` | 0 (0%) | 0 | 22 |  | 18V332000 |
+| `make` | 0 (0%) | 0 | 14 |  | CHRYSLER |
+| `model` | 0 (0%) | 0 | 23 |  | PACIFICA |
+| `model_year` | 0 (0%) | 0 | 14 |  | 2017 |
 
 ## 10 questions this data can answer
 
@@ -334,8 +407,63 @@ SELECT count(*) AS crashes, min(report_id) AS example_report FROM crashes
 WHERE system_engaged = 'ADS' AND vehicle_movement = 'Stopped' AND vehicle_contact_area LIKE '%Rear%'
 ```
 
+## 3 more questions from complaints and recalls
+
+Complaints are unverified owner statements. Neither complaints nor recalls explain a particular crash.
+
+### 11. Which self-driving software recalls has Waymo filed? (SQL)
+
+| recall_id | received_date | units_affected | defect |
+|---|---|---|---|
+| 24E013000 | 2024-02-13 | 444 | Waymo LLC (Waymo) is recalling certain 5th Generation Automated Driving Systems (ADS) with software versions released prior to December 20, 2023. The ADS systems may inaccurately predict the movement  |
+| 24E049000 | 2024-06-10 | 672 | Waymo LLC (Waymo) is recalling certain 5th Generation Automated Driving Systems (ADS) with software versions released prior to May 29, 2024 and map software released prior to June 4, 2024. The ADS sys |
+| 25E034000 | 2025-05-12 | 1212 | Waymo LLC (Waymo) is recalling certain 5th Generation Automated Driving Systems (ADS) with software versions released prior to the November 7, 2024 software release. The software may cause the vehicle |
+| 25E084000 | 2025-12-08 | 3067 | Waymo LLC (Waymo) is recalling certain 5th Generation Automated Driving Systems (ADS) operating a software version prior to the November 5, 2025 release. The software may cause the vehicle to pass a s |
+| 26E026000 | 2026-05-01 | 3791 | Waymo LLC (Waymo) is recalling certain 5th and 6th Generation Automated Driving Systems (ADS). The software may allow the vehicle to slow and then drive into standing water on higher speed roadways. |
+| 26E035000 | 2026-06-12 | 3871 | Waymo LLC (Waymo) is recalling certain 5th Generation Automated Driving Systems (ADS). The software may allow the vehicle to enter a closed freeway construction zone and continue driving at speed. |
+| 26E086000 | 2026-11-20 | 4488 | Waymo LLC (Waymo) is recalling certain 5th Generation and 6th Generation Automated Driving Systems (ADS). The software may allow the vehicle to enter a closed freeway lane and continue driving at spee |
+| 26E087000 | 2026-11-20 | 4488 | Waymo LLC (Waymo) is recalling certain 5th Generation and 6th Generation Automated Driving Systems (ADS) operating a software version prior to the September 17, 2026 release. The vehicle may fail to r |
+
+```sql
+SELECT recall_id, received_date, units_affected, substr(defect, 1, 200) AS defect FROM recalls
+WHERE company = 'Waymo' ORDER BY received_date
+```
+
+### 12. What do Tesla Model Y owners say about unexpected braking? (Both)
+
+| complaint_id | model_year | excerpt |
+|---|---|---|
+| 11785890 | 2021 | The contact owns a 2021 Tesla Model Y. The contact stated that while driving 55 MPH with the Self Driving Mode activated, the message "Camera View Obstructed " was displa |
+| 11784514 | 2026 | The contact owns a 2026 Tesla Model Y. The contact stated that while driving at approximately 30–31 MPH with the Full Self-Driving feature activated in the daytime, the v |
+| 11780953 | 2026 | Since installing software update 2026.38.6.11 with FSD (Supervised) v15.0.1, my 2026 Tesla Model Y Long Range (Hardware 4) has phantom braked twice in two days while FSD  |
+
+```sql
+SELECT complaint_id, model_year, substr(description, 1, 170) AS excerpt FROM complaints
+WHERE make = 'TESLA' AND model = 'MODEL Y' AND description LIKE '%phantom brak%'
+ORDER BY received_date DESC LIMIT 3
+```
+
+### 13. Which driver-assistance recalls cover a vehicle model and year that appears in the crash reports? (SQL)
+
+| recall_id | company | vehicle_years_covered |
+|---|---|---|
+| 26V744000 | PACCAR Incorporated | 1 |
+| 26V316000 | Hyundai Motor America | 3 |
+| 26V165000 | Ford Motor Company | 4 |
+| 25V585000 | Rivian Automotive, LLC | 2 |
+| 25V559000 | VinFast Auto, LLC | 2 |
+
+```sql
+SELECT r.recall_id, r.company, count(*) AS vehicle_years_covered FROM recalls r
+JOIN recall_vehicles v ON v.recall_id = r.recall_id WHERE r.recall_type = 'Driver assistance'
+GROUP BY r.recall_id, r.company ORDER BY r.received_date DESC LIMIT 5
+```
+
 ## Questions it cannot answer
 
+- Did a complaint or recall cause a particular crash? They are linked by model or company, not by event.
+- Which model has the worst driver assistance? Complaint counts depend on how many are sold and who reports.
+- What do Waymo's passengers complain about? Owner complaints come from people who own the car.
 - Which company has the lowest crash rate per mile? NHTSA publishes no miles driven.
 - What did Tesla's narratives say? Almost all are withheld as confidential business information.
 - On what exact day or street did a crash happen? NHTSA removes both.

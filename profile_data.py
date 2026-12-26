@@ -6,7 +6,8 @@ from pathlib import Path
 
 from clean import CLEAN, RAW, ROOT, read_csv
 
-FREE_TEXT = {"crashes": ["narrative"], "disengagements": ["description"], "mileage": []}
+FREE_TEXT = {"crashes": ["narrative"], "disengagements": ["description"], "mileage": [],
+             "complaints": ["description"], "recalls": ["defect", "consequence", "remedy"], "recall_vehicles": []}
 
 QUESTIONS = [
     ("SQL", "How many crashes with a self-driving system (ADS) engaged were reported in California each year?",
@@ -44,7 +45,24 @@ QUESTIONS = [
         WHERE system_engaged = 'ADS' AND vehicle_movement = 'Stopped' AND vehicle_contact_area LIKE '%Rear%'"""),
 ]
 
+NEW_SOURCE_QUESTIONS = [
+    ("SQL", "Which self-driving software recalls has Waymo filed?",
+     """SELECT recall_id, received_date, units_affected, substr(defect, 1, 200) AS defect FROM recalls
+        WHERE company = 'Waymo' ORDER BY received_date"""),
+    ("Both", "What do Tesla Model Y owners say about unexpected braking?",
+     """SELECT complaint_id, model_year, substr(description, 1, 170) AS excerpt FROM complaints
+        WHERE make = 'TESLA' AND model = 'MODEL Y' AND description LIKE '%phantom brak%'
+        ORDER BY received_date DESC LIMIT 3"""),
+    ("SQL", "Which driver-assistance recalls cover a vehicle model and year that appears in the crash reports?",
+     """SELECT r.recall_id, r.company, count(*) AS vehicle_years_covered FROM recalls r
+        JOIN recall_vehicles v ON v.recall_id = r.recall_id WHERE r.recall_type = 'Driver assistance'
+        GROUP BY r.recall_id, r.company ORDER BY r.received_date DESC LIMIT 5"""),
+]
+
 UNANSWERABLE = [
+    "Did a complaint or recall cause a particular crash? They are linked by model or company, not by event.",
+    "Which model has the worst driver assistance? Complaint counts depend on how many are sold and who reports.",
+    "What do Waymo's passengers complain about? Owner complaints come from people who own the car.",
     "Which company has the lowest crash rate per mile? NHTSA publishes no miles driven.",
     "What did Tesla's narratives say? Almost all are withheld as confidential business information.",
     "On what exact day or street did a crash happen? NHTSA removes both.",
@@ -62,12 +80,22 @@ def table(headers, rows):
 def load(db, name):
     with open(CLEAN / f"{name}.csv", encoding="utf-8", newline="") as file:
         header, *rows = csv.reader(file)
-    numeric = {"report_year", "disengagements", "miles", "speed_mph", "speed_limit_mph", "odometer_miles", "model_year"}
+    numeric = {"report_year", "disengagements", "miles", "speed_mph", "speed_limit_mph", "odometer_miles", "model_year",
+               "injuries_claimed", "deaths_claimed", "units_affected"}
     columns = ", ".join(f"{c} {'NUMERIC' if c in numeric else 'TEXT'}" for c in header)
     db.execute(f"CREATE TABLE {name} ({columns})")
     db.executemany(f"INSERT INTO {name} VALUES ({', '.join('?' * len(header))})",
                    [[value or None for value in row] for row in rows])
     return header, rows
+
+
+def answer(db, out, number, kind, question, sql):
+    cursor = db.execute(sql)
+    found = cursor.fetchall()
+    assert found, f"question {number} found nothing"
+    out.append(f"### {number}. {question} ({kind})\n")
+    out.append(table([c[0] for c in cursor.description], found))
+    out.append("```sql\n" + "\n".join(line.strip() for line in sql.splitlines()) + "\n```\n")
 
 
 def main():
@@ -78,9 +106,11 @@ def main():
     out.append(table(["File", "Rows", "Columns"], [
         [str(p.relative_to(RAW)), f"{sum(any(r) for r in rows) - 1:,}", sum(bool(c) for c in rows[0])]
         for p in sorted(RAW.rglob("*.csv")) for rows in [read_csv(p)]]))
+    out.append("Complaints and recalls arrive as large zip files (222 MB). They are filtered to the tables below "
+               "and stay out of the list above.\n")
     out += ["## What cleaning removed, kept and flagged\n", "```json\n" + json.dumps(
-        {"nhtsa": log["nhtsa"], "dmv": log["dmv"]}, indent=2) + "\n```\n"]
-    for name in ("crashes", "disengagements", "mileage"):
+        {"nhtsa": log["nhtsa"], "dmv": log["dmv"], "vehicles": log["vehicles"]}, indent=2) + "\n```\n"]
+    for name in FREE_TEXT:
         header, rows = load(db, name)
         out.append(f"## Clean table: {name} ({len(rows):,} rows)\n")
         out.append("Blank means not filed, withheld, or not on that version of the form. "
@@ -96,13 +126,12 @@ def main():
     out.append("## 10 questions this data can answer\n")
     out.append("Text questions use plain keyword matching here, only to prove the information exists. "
                "It makes mistakes: question 6 also returns a motorcycle crash. Stage 3 replaces it.\n")
-    for number, (kind, question, sql) in enumerate(QUESTIONS, 1):
-        cursor = db.execute(sql)
-        found = cursor.fetchall()
-        assert found, f"question {number} found nothing"
-        out.append(f"### {number}. {question} ({kind})\n")
-        out.append(table([c[0] for c in cursor.description], found))
-        out.append("```sql\n" + "\n".join(line.strip() for line in sql.splitlines()) + "\n```\n")
+    for number, item in enumerate(QUESTIONS, 1):
+        answer(db, out, number, *item)
+    out.append("## 3 more questions from complaints and recalls\n")
+    out.append("Complaints are unverified owner statements. Neither complaints nor recalls explain a particular crash.\n")
+    for number, item in enumerate(NEW_SOURCE_QUESTIONS, len(QUESTIONS) + 1):
+        answer(db, out, number, *item)
     out += ["## Questions it cannot answer\n", "\n".join(f"- {q}" for q in UNANSWERABLE) + "\n"]
     (ROOT / "DATA_PROFILE.md").write_text("\n".join(out), encoding="utf-8")
 
