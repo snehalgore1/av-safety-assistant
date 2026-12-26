@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CACHE_ONLY: "1"  # no API is called and no key is needed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: cp .env.example .env  # test passwords for a database that lives only during this run
+      - run: docker compose up -d --wait db
+      - run: uv sync --locked
+      - run: uv run --env-file .env python load.py
+      - run: uv run --env-file .env python -m evals.ci load
+      - run: uv run --env-file .env pytest -q
+      - name: Small eval. Fails if a score drops.
+        run: uv run --env-file .env python -m evals.ci check

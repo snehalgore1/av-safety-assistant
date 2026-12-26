@@ -1,0 +1,8 @@
+answer: agree on 27 of 29. Kappa: -0.04
+  10 (both-14): you said True, the judge said False
+  13 (both-07): you said False, the judge said True
+citations: agree on 25 of 29. Kappa: 0.44
+  1 (both-09): you said True, the judge said False
+  11 (both-03): you said True, the judge said False
+  14 (both-19): you said True, the judge said False
+  15 (both-06): you said True, the judge said False

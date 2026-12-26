@@ -22,9 +22,13 @@ ROWS_SHOWN = 40       # rows the model reads; the page shows all of them
 TEXT_SHOWN = 1500     # characters of each report the model reads
 DONT_KNOW = "I don't know. The reports I found do not answer this."
 
-PLAN_SHAPE = {"type": "object", "additionalProperties": False, "required": ["tool", "reason", "sql", "search", "sources"],
+# The only reasons to refuse without looking. "not_listed" means the planner is guessing, so the app searches instead.
+LIMITS = ["safety_or_crash_rate_comparison", "cause_or_fault", "ranking_by_complaints_or_recalls", "exact_day_or_street",
+          "california_data_after_2024", "unreported_events", "prediction_opinion_or_advice", "off_topic", "not_listed"]
+PLAN_SHAPE = {"type": "object", "additionalProperties": False, "required": ["tool", "limit", "reason", "sql", "search", "sources"],
               "properties": {
                   "tool": {"type": "string", "enum": ["sql", "text", "both", "none"]},
+                  "limit": {"type": "string", "enum": LIMITS},
                   "reason": {"type": "string"},
                   "sql": {"type": "string"},
                   "search": {"type": "string"},
@@ -37,12 +41,21 @@ Pick one tool:
 - sql: counts, lists, dates, rates and other facts held in columns.
 - text: what happened, why, or what people describe. Needs the report text.
 - both: needs numbers and descriptions. The SQL only counts, and the search finds the descriptions.
-- none: the data cannot answer it, or it is off topic. Say why in reason, in one plain sentence to the user.
+- none: only when the question hits one of the limits below. Name it in limit, and say why in reason, in one plain sentence to
+  the user. For the other tools, limit is "not_listed".
 
-Use none for: crash rates or safety rankings of companies or cars (no crash miles are published), why a particular crash
-was caused by a complaint or recall, ranking vehicles by complaints or recalls, exact crash days or streets, California data
-after report year 2024, predictions, opinions, buying advice, and anything outside these tables.
-A plain count of crashes per company is allowed, because a warning is shown with it.
+You cannot see the rows, only the table descriptions. Never use none because you think an event, place, vehicle or statement is
+missing. Look for it with sql, text or both. Questions about what a driver, customer or owner said are answered from report text.
+
+Limits:
+- safety_or_crash_rate_comparison: crash rates, or which company or car is safer. No crash miles are published. A plain count of
+  crashes per company is allowed, because a warning is shown with it.
+- cause_or_fault: legal fault, or whether a complaint or recall caused a crash. What a report says happened, and why a driver
+  took over, is allowed.
+- ranking_by_complaints_or_recalls: comparing vehicles or companies by them. Counting for one vehicle is allowed.
+- exact_day_or_street: NHTSA removes both.
+- california_data_after_2024: DMV miles and disengagements stop at report year 2024.
+- unreported_events, prediction_opinion_or_advice, off_topic.
 
 SQL rules:
 - One Postgres SELECT, no semicolon. Only the tables below. Leave sql empty for text or none.
@@ -132,6 +145,8 @@ def plan(state):
         messages += [{"role": "assistant", "content": json.dumps(state["plan"])},
                      {"role": "user", "content": f"That did not work: {state['problem']} Try a different way, or use none."}]
     choice, usage = chat("ANSWER", messages, PLAN_SHAPE)
+    if choice["tool"] == "none" and choice["limit"] == "not_listed":
+        choice |= {"tool": "text", "search": state["question"], "sources": []}
     return {"plan": choice, "tries": state.get("tries", 0) + 1, "problem": "", "table": {}, "found": [], "warnings": [],
             "calls": state.get("calls", []) + [{"step": "plan", **usage}]}
 
@@ -235,7 +250,8 @@ def ask(question):
     start = time.perf_counter()
     state = AGENT.invoke({"question": question})
     tokens_in, tokens_out = (sum(call[side] for call in state["calls"]) for side in ("tokens_in", "tokens_out"))
-    stats = {"seconds": round(time.perf_counter() - start, 2), "model_calls": len(state["calls"]), "tries": state["tries"],
+    stats = {"seconds": round(time.perf_counter() - start, 2), "waited": sum(call.get("waited", 0) for call in state["calls"]),
+             "model_calls": len(state["calls"]), "tries": state["tries"],
              "tokens_in": tokens_in, "tokens_out": tokens_out, "from_cache": all(call["from_cache"] for call in state["calls"]),
              "paid_price_usd": round((tokens_in * float(os.environ["ANSWER_PRICE_IN"])
                                       + tokens_out * float(os.environ["ANSWER_PRICE_OUT"])) / 1e6, 6)}

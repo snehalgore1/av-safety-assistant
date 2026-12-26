@@ -80,9 +80,13 @@ def rows(sql):
         return connection.execute(sql).fetchall()
 
 
-def test_every_document_has_a_vector_and_every_report_is_covered():
+@pytest.mark.skipif(os.environ.get("CI") == "true", reason="CI loads only the vectors its questions need")
+def test_every_document_has_a_vector():
     assert rows("""SELECT count(*) FROM documents d WHERE NOT EXISTS
         (SELECT 1 FROM embeddings e WHERE e.text_hash = d.text_hash)""") == [(0,)]
+
+
+def test_every_report_is_covered():
     assert rows("SELECT sum(report_count) FROM documents WHERE source = 'disengagements'") == [(53086,)]
     assert rows("""SELECT count(*) FROM documents JOIN crashes ON doc_id = report_id
         WHERE narrative_status NOT IN ('readable', 'partial')""") == [(0,)]

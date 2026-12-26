@@ -11,8 +11,8 @@ import app as web
 COUNT = "SELECT count(*) AS crashes, (array_agg(report_id ORDER BY report_id))[1:3] AS example_ids FROM crashes WHERE company = 'Waymo'"
 
 
-def planned(tool="sql", sql="", search="", sources=(), reason=""):
-    return {"tool": tool, "sql": sql, "search": search, "sources": list(sources), "reason": reason}
+def planned(tool="sql", sql="", search="", sources=(), reason="", limit="off_topic"):
+    return {"tool": tool, "limit": limit, "sql": sql, "search": search, "sources": list(sources), "reason": reason}
 
 
 @pytest.fixture
@@ -66,6 +66,13 @@ def test_unanswerable_question_stops_after_one_call(model):
     model.replies = [planned("none", reason="No crash miles are published.")]
     result = agent.ask("Which company is safest?")
     assert not result["supported"] and "No crash miles" in result["answer"] and result["stats"]["model_calls"] == 1
+
+
+def test_a_refusal_without_a_listed_reason_searches_instead(model):
+    model.replies = [planned("none", reason="I doubt there is such a report.", limit="not_listed"),
+                     {"supported": True, "answer": "A recall covers it [26E026000]."}]
+    result = agent.ask("robotaxi drives into standing water")
+    assert result["tool"] == "text" and result["citations"] == ["26E026000"]
 
 
 def test_destructive_sql_from_the_model_is_refused(model):

@@ -27,7 +27,8 @@ JUDGE_RULES = """You grade one answer about vehicle safety reports. Be strict an
 - correct: true if the answer agrees with the reference on the main facts and contradicts nothing in it. Different wording,
   less detail or extra true detail from the cited reports is fine. If the reference only describes what is needed, check that the
   answer provides it and that it matches the cited reports. Ignore numbers of reports, which are checked separately.
-- citations_support: true if every claim that has a report ID is backed by the text of that cited report.
+- citations_support: true if every claim that has a report ID is backed by the text of that cited report. An ID after a total,
+  such as "28 crashes [ID]", is one example of the reports counted. Do not expect that report to state the total.
 - why: one short sentence."""
 JUDGE_SHAPE = {"type": "object", "additionalProperties": False, "required": ["why", "correct", "citations_support"],
                "properties": {"why": {"type": "string"}, "correct": {"type": "boolean"}, "citations_support": {"type": "boolean"}}}
@@ -77,7 +78,8 @@ def score(question, result, values, right):
     marks["tool"] = result["tool"] in question["tools"]
     marks["knows_limits"] = refused == should_refuse
     if values:
-        marks["sql"] = all(any(has_value(cell, value) for cell in in_rows) for value in values)
+        # Listing exactly 17 records is also a right way to find 17.
+        marks["sql"] = all(any(has_value(cell, value) for cell in in_rows) or value == len(result["rows"]) for value in values)
     if right:
         marks["retrieval"] = bool(right & ({report["doc_id"] for report in result["reports"]} | set(in_rows)))
     if should_refuse:
@@ -109,8 +111,10 @@ def cited_text(result):
 
 def judge(question, result):
     """A different model grades the wording. It sees the reference answer and the cited reports, not our other scores."""
+    values = ", ".join(str(value) for value in expected_values(question))
+    known = f"\nThe right total, already checked by code: {values}" if values else ""
     reply, _ = api.chat("JUDGE", [{"role": "system", "content": JUDGE_RULES}, {"role": "user", "content":
-                        f"Question: {question['question']}\n\nReference: {question['reference']}\n\nAnswer: {result['answer']}"
+                        f"Question: {question['question']}\n\nReference: {question['reference']}{known}\n\nAnswer: {result['answer']}"
                         f"\n\nCited reports:\n{cited_text(result)}"}], JUDGE_SHAPE)
     return reply
 
@@ -126,7 +130,7 @@ def search_only(question):
     state |= agent.write(state)
     return {"question": question, "answer": state["answer"], "supported": state["supported"], "citations": state["citations"],
             "tool": "text", "sql": "", "columns": [], "rows": [], "warnings": state["warnings"], "reports": state["found"],
-            "stats": {"seconds": sum(call["seconds"] for call in state["calls"]), "from_cache": state["calls"][0]["from_cache"],
+            "stats": {"seconds": sum(call["seconds"] for call in state["calls"]), "waited": state["calls"][0]["waited"], "from_cache": state["calls"][0]["from_cache"],
                       "tokens_in": state["calls"][0]["tokens_in"], "tokens_out": state["calls"][0]["tokens_out"]}}
 
 

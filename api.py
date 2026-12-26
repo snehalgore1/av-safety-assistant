@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -10,6 +11,7 @@ from pathlib import Path
 
 CACHE = Path(__file__).parent / "data" / "cache"
 TRIES = 4
+waited = threading.local()  # seconds spent waiting for rate limits, so evals can report the app's own speed
 LONGEST_WAIT = int(os.environ.get("LONGEST_WAIT", 60))  # seconds. Shorter in the web app, where a person is waiting.
 
 
@@ -31,7 +33,8 @@ def wait_seconds(headers, message, attempt):
 def post(url, token, body):
     """POST JSON. Waits and tries again when the service is busy or limits us."""
     request = urllib.request.Request(url, json.dumps(body).encode(),
-                                     {"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+                                     {"Authorization": f"Bearer {token}", "Content-Type": "application/json",
+                                      "User-Agent": "python-client/1.0"})  # Groq refuses Python's default name
     for attempt in range(TRIES):
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
@@ -49,9 +52,14 @@ def post(url, token, body):
             break
         if attempt < TRIES - 1:
             time.sleep(wait)
+            waited.seconds = getattr(waited, "seconds", 0) + wait
     if getattr(problem, "code", None) == 429:
         raise FreeLimitReached("The free limit per minute is used up. Try again in a minute.") from problem
     raise ServiceFailed("The service did not answer, even after trying again.") from problem
+
+
+def cache_name(key):
+    return f"{sha256(key.encode()).hexdigest()[:32]}.json"
 
 
 def cached(kind, key, make):
@@ -59,7 +67,7 @@ def cached(kind, key, make):
 
     The file name is a hash, so the request itself is not stored. With CACHE_ONLY=1, as in automated tests, nothing is called.
     """
-    path = CACHE / kind / f"{sha256(key.encode()).hexdigest()[:32]}.json"
+    path = CACHE / kind / cache_name(key)
     if path.exists():
         return json.loads(path.read_text()), True
     if os.environ.get("CACHE_ONLY") == "1":
@@ -81,7 +89,7 @@ def chat(job, messages, schema):
             "response_format": {"type": "json_schema", "json_schema": {"name": "reply", "strict": True, "schema": schema}}}
     url = os.environ[f"{job}_URL"]
     token = os.environ[f"{os.environ[f'{job}_PROVIDER'].upper()}_API_KEY"]
-    start = time.perf_counter()
+    start, waited.seconds = time.perf_counter(), 0
 
     def ask():
         reply = post(url, token, body)
@@ -94,5 +102,5 @@ def chat(job, messages, schema):
                 "tokens_out": reply["usage"]["total_tokens"] - reply["usage"]["prompt_tokens"]}  # includes thinking
     saved, from_cache = cached(job.lower(), url + json.dumps(body, sort_keys=True), ask)
     usage = {"tokens_in": saved["tokens_in"], "tokens_out": saved["tokens_out"], "from_cache": from_cache,
-             "seconds": round(time.perf_counter() - start, 2)}
+             "seconds": round(time.perf_counter() - start, 2), "waited": waited.seconds}
     return json.loads(saved["text"]), usage

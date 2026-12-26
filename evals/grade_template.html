@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grade the answers</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 24px 16px 140px; background: light-dark(#fff, #14171a); color: light-dark(#1b1f24, #e6e9ec); }
+  section { border-top: 1px solid light-dark(#d5d9de, #3a4149); padding: 16px 0; }
+  h1 { font-size: 1.5rem; } h2 { font-size: 1.1rem; } h3 { font-size: .9rem; margin: 12px 0 0; opacity: .75; } p { margin: 4px 0 8px; overflow-wrap: anywhere; }
+  fieldset { border: 0; padding: 0; margin: 12px 0 0; } legend { font-weight: 600; } label { margin-right: 20px; padding: 6px 0; display: inline-block; }
+  footer { position: fixed; inset: auto 0 0; padding: 12px 16px; background: light-dark(#f4f6f8, #1d2126); border-top: 1px solid light-dark(#d5d9de, #3a4149); text-align: center; }
+  textarea { width: 100%; max-width: 688px; height: 44px; font: 13px monospace; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<h1>Grade COUNT answers</h1>
+<p>Judge each answer yourself. The judge model's scores are not shown, so they can't influence you.</p>
+<p><b>Correct:</b> yes if it agrees with the expected answer on the main facts. Less detail is fine. Counts were already checked by code.<br>
+<b>Backed up:</b> yes if every claim with an ID is true according to that report. Open the reports to check.</p>
+<!--ANSWERS-->
+<footer><div id="progress" aria-live="polite"></div><textarea id="out" readonly aria-label="Your grades"></textarea><div>When all are done, copy this line into the chat.</div></footer>
+<script>
+const total = COUNT, key = "av-hand-grades";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+for (const [name, value] of Object.entries(saved)) { const box = document.querySelector(`input[name="${name}"][value="${value}"]`); if (box) box.checked = true; }
+function update() {
+  const line = [];
+  for (let n = 1; n <= total; n++) if (saved["a" + n] && saved["c" + n]) line.push(`${n}:${saved["a" + n]}${saved["c" + n]}`);
+  document.getElementById("out").value = line.join(" ");
+  document.getElementById("progress").textContent = `${line.length} of ${total} graded`;
+}
+document.addEventListener("change", event => { saved[event.target.name] = event.target.value; try { localStorage.setItem(key, JSON.stringify(saved)); } catch {} update(); });
+document.getElementById("out").addEventListener("focus", event => event.target.select());
+update();
+</script>
+</body>
+</html>
