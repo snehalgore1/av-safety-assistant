@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/snehalgore1/av-safety-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/snehalgore1/av-safety-assistant/actions/workflows/ci.yml)
 
+**[Try the live demo](https://av-safety-assistant.onrender.com)**. It sleeps when nobody is using it, so the first visit can take a minute or two.
+
 Ask a question about self-driving and driver-assistance safety. Get an answer from official reports, with the report IDs, the SQL and
 the limits of the data shown under it. If the data can't answer, it says so.
 

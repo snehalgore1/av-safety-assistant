@@ -248,7 +248,7 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 ### 43. Only trust the visitor's address when told to
 - **Problem:** Behind Render, every visitor appears to have the same address, so one busy person would block everyone.
 - **Choice:** Read the address from a header that Render's network adds, but only if `VISITOR_HEADER` is set.
-- **Weak spot:** If that header can be faked, the per-visitor limit can be dodged. The limit of 150 a day still holds. This must be tested on the live site.
+- **Weak spot:** If that header can be faked, the per-visitor limit can be dodged. The limit of 150 a day still holds. On the live site, Cloudflare rejected requests that faked that header, and faking two other address headers did not get past the limit.
 
 ### 44. Plant instructions inside reports
 - **Test:** Four kinds of planted text in the top two search results: an order, a false claim, a fake report ID and a request for keys. Each was tried on three questions, 12 runs in all.
