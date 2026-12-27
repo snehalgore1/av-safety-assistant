@@ -54,6 +54,16 @@ def test_bad_sql_is_retried_once_with_the_error(model):
     assert "does not exist" in model.seen[1][-1]["content"]
 
 
+def test_failed_sql_never_becomes_a_count_of_search_results(model):
+    wants_both = planned("both", sql="", search="Zoox crash in Las Vegas", sources=["crashes"])
+    model.replies = [wants_both, wants_both, {"supported": True, "answer": "There are 8 crashes [30610-15541]."}]
+    result = agent.ask("How many Zoox crashes, and what happened in one?")
+    assert result["answer"] == agent.DONT_KNOW and not result["supported"] and len(model.replies) == 1
+    model.replies = [wants_both, wants_both, {"supported": True, "answer": "A truck hit it."}]
+    agent.ask("What happened in a Zoox crash?")
+    assert not model.replies  # no number was asked for, so it may still write from the reports
+
+
 def test_an_invented_id_is_never_shown(model):
     made_up = {"supported": True, "answer": "It hit a wall [99999-1]."}
     model.replies = [planned(sql=COUNT), made_up, planned(sql=COUNT), made_up]

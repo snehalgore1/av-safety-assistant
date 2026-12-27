@@ -259,3 +259,10 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 - **Problem:** All tests passed on Neon, but the small eval failed. Neon sorts "APTIV" before "Apollo" and Docker's Postgres does the opposite. That changed one line of the prompt, so the online app was not the one I had evaluated.
 - **Choice:** Create the Neon database with the same sorting. The prompt is now identical and the eval scores match.
 - **Weak spot:** The setting is easy to miss, because Neon accepts the language but ignores it unless the sorter (`LOCALE_PROVIDER libc`) is also named.
+
+### 46. No number after failed SQL
+- **Problem:** While recording the README demo, the app said there were 8 Zoox crashes in Las Vegas. There are 58. Its SQL had come back empty twice, so the model counted the 8 search results instead, although its instructions forbid that.
+- **Choice:** If the SQL failed and the question asks for a number, code makes the app say "I don't know". Instructions alone were not enough.
+- **Why not refuse every time SQL fails:** One correct held-out answer took the same path without needing a number.
+- **Effect on scores:** None found. No scored answer had made this mistake, and all 73 answers that could be replayed from saved replies stayed the same. The evals had missed the bug, so a test now covers it.
+- **Weak spot:** It recognizes a request for a number by common English wording. An unusual wording could slip past.

@@ -114,6 +114,8 @@ waiting, so its times cannot be compared.
 - Each question was answered once. Models can vary between runs.
 - After the held-out run, one line in search changed so that tied reports keep a fixed order. In 22 of 23 development searches the
   same reports were found, and 18 kept the same order. The held-out questions were not run again.
+- **These questions missed a real bug.** After failed SQL, the app once counted its search results and said 8 instead of 58. It was found by hand,
+  fixed in code after the held-out run and given a test. No scored answer had this mistake.
 
 ## The check on every push
 

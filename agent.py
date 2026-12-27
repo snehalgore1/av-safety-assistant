@@ -21,6 +21,8 @@ LOG = Path(__file__).parent / "logs" / "queries.jsonl"
 TRIES = 2
 ROWS_SHOWN = 40       # rows the model reads; the page shows all of them
 TEXT_SHOWN = 1500     # characters of each report the model reads
+# shortcut: matches common English wordings. Have the planner say it instead, if a wrong count ever gets past this.
+ASKS_FOR_NUMBER = re.compile(r"\bhow (many|much|often|common)\b|\b(number|count|total|rate|percent|percentage|share) ?(of)?\b", re.I)
 DONT_KNOW = "I don't know. The reports I found do not answer this."
 
 # The only reasons to refuse without looking. "not_listed" means the planner is guessing, so the app searches instead.
@@ -221,7 +223,8 @@ def after_plan(state):
 
 
 def after_gather(state):
-    if not state["problem"] or (state["tries"] == TRIES and (state["found"] or state["table"].get("rows"))):
+    # After failed SQL, only write if no number was asked for. The model once counted 8 search results as the total of 58.
+    if not state["problem"] or (state["tries"] == TRIES and state["found"] and not ASKS_FOR_NUMBER.search(state["question"])):
         return "write"
     return "plan" if state["tries"] < TRIES else "give_up"
 

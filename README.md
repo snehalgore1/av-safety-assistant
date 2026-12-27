@@ -7,12 +7,27 @@
 Ask a question about self-driving and driver-assistance safety. Get an answer from official reports, with the report IDs, the SQL and
 the limits of the data shown under it. If the data can't answer, it says so.
 
-> **How many Waymo crashes were reported in Phoenix in 2025, and what usually happened?**
-> There were 107 Waymo crashes reported in Phoenix in 2025. Examples include a crash report where a Waymo vehicle traveling straight
-> was struck from behind by an SUV [30270-10059]...
->
-> **Which company is the safest?**
-> I can't answer that from this data...
+![Demo: asking how many Waymo crashes were reported in Phoenix in 2025, opening a cited report, seeing the SQL, then asking which company is safest and being told the data cannot say](docs/demo.gif)
+
+*The real app, recorded with saved answers, so replies appear at once. A new question usually takes 2 to 8 seconds. [Sharper video (MP4)](docs/demo.mp4)*
+
+## What to look for
+
+| An answer with sources | A question it refuses |
+|---|---|
+| <img src="docs/answer.png" width="560" alt="An answer about 107 Waymo crashes in Phoenix, with numbered sources and a box of data limits"> | <img src="docs/phone.png" width="260" alt="On a phone: Which company is the safest? is marked Not answered, because crash miles are not published"> |
+
+- **Numbered sources** open the report behind each claim.
+- **"Keep in mind"** states the limits of the data next to the answer, not in small print.
+- **The SQL and the rows** are shown whenever a number comes from the database.
+- **"Not answered"** is a real result. The app says why, instead of guessing.
+
+Good questions to try:
+
+- How many Zoox crashes were reported in San Francisco?
+- What do Tesla Model Y owners say about phantom braking?
+- Which Waymo recalls involve flooded roads?
+- Which company is the safest?
 
 ## Results
 
@@ -72,6 +87,7 @@ All from the official sites. [DATA_PROFILE.md](DATA_PROFILE.md) lists what was r
 - **5,100 of 9,215 crash descriptions are fully hidden,** almost all by Tesla. Search cannot see them.
 - **California data stops at report year 2024.** The 2025 files were not available from the DMV.
 - **It gives up too easily.** On some questions it says "I don't know" although the data has the answer.
+- **It was once caught giving a wrong count** (8 instead of 58) after its SQL failed. That path now says "I don't know". See decision 46.
 - **It sometimes lists records instead of counting them,** then stops at the 200-row limit.
 - **A cited report was really read, but one detail may come from another.** The eval found one such answer. Number answers always show their
   SQL, but may not cite an example report.
