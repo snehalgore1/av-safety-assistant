@@ -131,3 +131,14 @@ the first visit after that can take a minute or two.
 
 The demo allows 5 questions a minute per visitor and 150 a day in total. Langfuse records each step, its time, tokens and cost, but
 never the question or the answer. Without Langfuse keys, tracing is off.
+
+## How AI was used
+
+I built this project with AI coding tools, and they wrote most of the code. My part was deciding what to build and checking whether it worked:
+
+- I set the goals, the data rules and the limits on what the app may answer.
+- I approved the test questions.
+- I graded 30 answers by hand.
+- I set up the cloud accounts it runs on.
+
+The reasons behind each main choice are in [DECISIONS.md](DECISIONS.md), and the test results, including what still fails, are in [EVALS.md](EVALS.md).
