@@ -108,7 +108,7 @@ function fold(parent, title) {
   return add(details, "div", undefined, "inside");
 }
 function addReport(parent, id, report, number) {
-  const inside = fold(parent, `${number ? number + ". " : ""}${report ? report.title : "One of the records counted by the SQL below"} `);
+  const inside = fold(parent, `${number ? number + ". " : ""}${report ? report.title : "A record from the SQL result below"} `);
   add(inside.previousSibling, "code", id);
   add(inside, "p", report ? report.source_label : "Its full text was not loaded for this answer.", "small");
   if (report) add(inside, "p", report.body);
@@ -150,7 +150,7 @@ function show(data) {
   if (data.citations.length) {
     add(box, "h2", "Reports cited");
     data.citations.forEach((id, index) => {
-      const item = addReport(box, id, data.reports.find(report => report.doc_id === id), index + 1);
+      const item = addReport(box, id, data.cited.find(report => report.doc_id === id), index + 1);
       item.id = `source-${index + 1}`;
     });
   }

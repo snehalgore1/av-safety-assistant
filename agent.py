@@ -14,7 +14,7 @@ from langgraph.graph import END, START, StateGraph
 
 import safe_sql
 from api import chat
-from search import search
+from search import by_id, search
 from tracing import span
 
 LOG = Path(__file__).parent / "logs" / "queries.jsonl"
@@ -282,7 +282,7 @@ def ask(question):
             "truncated": table.get("truncated", False), "warnings": state["warnings"],
             "sources": sorted({row["source_label"] for row in state["found"]} | set(table.get("sources", []))),
             "reports": [{key: row[key] for key in ("doc_id", "source_label", "title", "body")} for row in state["found"]],
-            "stats": stats}
+            "cited": by_id(state["citations"]), "stats": stats}
 
 
 if __name__ == "__main__":

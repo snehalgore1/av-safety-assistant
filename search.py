@@ -32,6 +32,33 @@ VECTOR = """
         WHERE model = %(model)s AND source = ANY(%(sources)s)
         ORDER BY distance, doc_id LIMIT %(candidates)s) v"""
 
+# Every kind of record an answer can cite, including those with no text to search.
+BY_ID = """
+    SELECT doc_id, source, title, body FROM documents WHERE doc_id = ANY(%(ids)s)
+    UNION ALL
+    SELECT report_id, 'crashes', concat_ws(', ', concat_ws(' ', company, 'crash report'),
+           nullif(concat_ws(' ', model_year, make, model), ''), city, state, to_char(incident_month, 'FMMonth YYYY')),
+           'The description of this crash was withheld or left blank.'
+    FROM crashes WHERE report_id = ANY(%(ids)s) AND narrative_status NOT IN ('readable', 'partial')
+    UNION ALL
+    SELECT row_id, 'disengagements', company || ' disengagement in California testing', coalesce(nullif(description, ''), 'No description was given.')
+    FROM disengagements WHERE row_id = ANY(%(ids)s) AND row_id NOT IN (SELECT doc_id FROM documents WHERE doc_id = ANY(%(ids)s))
+    UNION ALL
+    SELECT row_id, 'mileage', company || ' test miles in California, report year ' || report_year,
+           'One vehicle drove ' || miles || ' miles in self-driving mode.'
+    FROM mileage WHERE row_id = ANY(%(ids)s)"""
+
+
+def by_id(ids):
+    """The cited records, in the order asked for, however the app found them."""
+    if not ids:
+        return []
+    with psycopg.connect(os.environ["READER_DATABASE_URL"], connect_timeout=10, row_factory=dict_row,
+                         options=f"-c statement_timeout={TIMEOUT_MS} -c default_transaction_read_only=on") as connection:
+        found = {row["doc_id"]: row for row in connection.execute(BY_ID, {"ids": ids}).fetchall()}
+    return [{"doc_id": i, "source_label": SOURCES[found[i]["source"]], "title": found[i]["title"], "body": found[i]["body"]}
+            for i in ids if i in found]
+
 
 def search(question, sources=None, limit=8, mode="hybrid"):
     """The best reports for a question, each with its source label, plus the warnings to show with them."""

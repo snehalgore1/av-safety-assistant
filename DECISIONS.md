@@ -266,3 +266,8 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 - **Why not refuse every time SQL fails:** One correct held-out answer took the same path without needing a number.
 - **Effect on scores:** None found. No scored answer had made this mistake, and all 73 answers that could be replayed from saved replies stayed the same. The evals had missed the bug, so a test now covers it.
 - **Weak spot:** It recognizes a request for a number by common English wording. An unusual wording could slip past.
+
+### 47. Show the text of every cited report
+- **Problem:** A report found by SQL was listed under "Reports cited" without its text, so a reader could not check the claim.
+- **Choice:** Look up each cited ID in the database after the answer is written, however it was found. No extra AI call is needed.
+- **Weak spot:** 5,101 crashes have no readable description. For those the page says the text was withheld or left blank.

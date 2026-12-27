@@ -10,7 +10,7 @@ import pytest
 import api
 import embeddings
 import safe_sql
-from search import search
+from search import by_id, search
 
 
 def failure(code, body=b"busy", headers=None):
@@ -113,3 +113,17 @@ def test_odd_questions_do_not_break_keyword_search(question):
 def test_unknown_source_is_refused():
     with pytest.raises(ValueError):
         search("anything", sources=["news"])
+
+
+def test_every_kind_of_cited_record_can_be_shown():
+    with psycopg.connect(os.environ["READER_DATABASE_URL"]) as connection:
+        ids = [connection.execute(query).fetchone()[0] for query in (
+            "SELECT report_id FROM crashes WHERE narrative_status = 'readable' ORDER BY 1 LIMIT 1",
+            "SELECT report_id FROM crashes WHERE narrative_status = 'redacted' ORDER BY 1 LIMIT 1",
+            "SELECT row_id FROM disengagements WHERE row_id NOT IN (SELECT doc_id FROM documents) ORDER BY 1 LIMIT 1",
+            "SELECT row_id FROM mileage ORDER BY 1 LIMIT 1",
+            "SELECT complaint_id FROM complaints ORDER BY 1 LIMIT 1", "SELECT recall_id FROM recalls ORDER BY 1 LIMIT 1")]
+    shown = by_id(ids[::-1] + ["made-up-1"])
+    assert [row["doc_id"] for row in shown] == ids[::-1]
+    assert all(row["title"] and row["body"] and row["source_label"] for row in shown)
+    assert "withheld" in shown[-2]["body"]
