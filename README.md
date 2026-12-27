@@ -9,7 +9,7 @@ the limits of the data shown under it. If the data can't answer, it says so.
 
 ![Demo: asking how many Waymo crashes were reported in Phoenix in 2025, opening a cited report, seeing the SQL, then asking which company is safest and being told the data cannot say](docs/demo.gif)
 
-*The real app, recorded with saved answers, so replies appear at once. A new question usually takes 2 to 8 seconds. [Sharper video (MP4)](docs/demo.mp4)*
+*The real app, recorded with saved answers, so replies appear at once. A new question usually takes 2 to 8 seconds. [Download a sharper video (MP4)](https://github.com/snehalgore1/av-safety-assistant/raw/main/docs/demo.mp4)*
 
 ## What to look for
 
