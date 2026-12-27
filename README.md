@@ -113,5 +113,5 @@ CREATE DATABASE av_safety TEMPLATE template0 LOCALE_PROVIDER libc LC_COLLATE 'en
 The free app sleeps after 15 quiet minutes, so
 the first visit after that can take a minute or two.
 
-The demo allows 5 questions a minute per visitor and 150 a day in total. If Langfuse keys are set, it records steps, time and tokens, but never
-the question or the answer.
+The demo allows 5 questions a minute per visitor and 150 a day in total. Langfuse records each step, its time, tokens and cost, but
+never the question or the answer. Without Langfuse keys, tracing is off.

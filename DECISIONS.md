@@ -241,7 +241,7 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 - **Pushback: "Why not keep it awake?"** Pinging it only to dodge the free plan's rule is not fair use, and a demo doesn't need it.
 
 ### 42. Traces without the question
-- **Choice:** Langfuse gets step names, times, tokens and the tool chosen, but never the question or the answer. A test fails if either appears.
+- **Choice:** Langfuse gets step names, times, tokens and the tool chosen, but never the question or the answer. A test fails if either appears, and a trace read back from the live site had neither.
 - **Why:** The page asks people not to enter private information, but some will.
 - **Weak spot:** A bad answer cannot be read back from its trace. The evals are where I study wording.
 
