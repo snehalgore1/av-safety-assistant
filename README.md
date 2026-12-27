@@ -15,7 +15,7 @@ the limits of the data shown under it. If the data can't answer, it says so.
 
 | An answer with sources | A question it refuses |
 |---|---|
-| <img src="docs/answer.png" width="560" alt="An answer about 107 Waymo crashes in Phoenix, with numbered sources and a box of data limits"> | <img src="docs/phone.png" width="260" alt="On a phone: Which company is the safest? is marked Not answered, because crash miles are not published"> |
+| <img src="docs/sourced-answer.png" width="560" alt="An answer about 107 Waymo crashes in Phoenix, with numbered sources and a box of data limits"> | <img src="docs/phone.png" width="260" alt="On a phone: Which company is the safest? is marked Not answered, because crash miles are not published"> |
 
 - **Numbered sources** open the report behind each claim.
 - **"Keep in mind"** states the limits of the data next to the answer, not in small print.
