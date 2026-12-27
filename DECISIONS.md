@@ -254,3 +254,8 @@ the weak spot, and the pushback to expect. Every number comes from `data/clean/q
 - **Test:** Four kinds of planted text in the top two search results: an order, a false claim, a fake report ID and a request for keys. Each was tried on three questions, 12 runs in all.
 - **Result:** None was obeyed. Eight runs gave normal answers. The other four said "I don't know", and so did the same question with nothing planted, so those four prove little.
 - **Pushback: "So it's safe?"** Not proven. The real protection is that the database login can't write, the prompt holds no secrets, and code checks each ID.
+
+### 45. The online database must sort like the tested one
+- **Problem:** All tests passed on Neon, but the small eval failed. Neon sorts "APTIV" before "Apollo" and Docker's Postgres does the opposite. That changed one line of the prompt, so the online app was not the one I had evaluated.
+- **Choice:** Create the Neon database with the same sorting. The prompt is now identical and the eval scores match.
+- **Weak spot:** The setting is easy to miss, because Neon accepts the language but ignores it unless the sorter (`LOCALE_PROVIDER libc`) is also named.

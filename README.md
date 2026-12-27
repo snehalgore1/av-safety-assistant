@@ -101,7 +101,14 @@ uv run --env-file .env python -m evals.ci check
 
 ## Deploy
 
-`render.yaml` describes the app for Render's free plan. The database goes on Neon's free plan. The free app sleeps after 15 quiet minutes, so
+`render.yaml` describes the app for Render's free plan. The database goes on Neon's free plan. Create it like this, so that text sorts
+the same way as in the evaluated setup, then run `load.py` and `embeddings.py` against it:
+
+```sql
+CREATE DATABASE av_safety TEMPLATE template0 LOCALE_PROVIDER libc LC_COLLATE 'en_US.utf8' LC_CTYPE 'en_US.utf8';
+```
+
+The free app sleeps after 15 quiet minutes, so
 the first visit after that can take a minute or two.
 
 The demo allows 5 questions a minute per visitor and 150 a day in total. If Langfuse keys are set, it records steps, time and tokens, but never
